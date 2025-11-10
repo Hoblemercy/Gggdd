@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Track Order — NEF Bank</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <!-- Feather Icons -->
+  <script src="https://unpkg.com/feather-icons"></script>
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gray: #6b7280;
+      --light: #f3f4f6;
+      --dark: #1f2937;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Inter', sans-serif; background: #f9fafb; color: #111; line-height: 1.6; }
+    .container { max-width: 800px; margin: 2rem auto; padding: 1.5rem; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    .header { text-align: center; margin-bottom: 2rem; }
+    .header h1 { font-size: 1.8rem; color: var(--primary); }
+    .order-ref { font-weight: 600; color: var(--dark); font-size: 1.1rem; }
+    .status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; }
+    .status.created { background: #dbeafe; color: var(--primary); }
+    .status.processing { background: #fef3c7; color: var(--warning); }
+    .status.shipped { background: #d1fae5; color: var(--success); }
+    .status.delivered { background: #d1fae5; color: var(--success); }
+
+    .card-preview { perspective: 1000px; margin: 2rem 0; }
+    .card-wrapper { position: relative; width: 100%; max-width: 380px; margin: 0 auto; }
+    .credit-card { width: 100%; height: 240px; background: #1a1a1a; color: white; border-radius: 16px; padding: 1.5rem; position: relative; transition: transform 0.6s; transform-style: preserve-3d; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .credit-card.front { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .credit-card.back { transform: rotateY(180deg); background: #2d2d2d; }
+    .card-number { font-size: 1.3rem; letter-spacing: 2px; margin: 1rem 0; }
+    .card-name { font-size: 1.1rem; text-transform: uppercase; }
+    .chip { width: 50px; height: 40px; background: #fbbf24; border-radius: 6px; margin-bottom: 1rem; }
+    .magstripe { position: absolute; top: 40px; left: 0; width: 100%; height: 50px; background: #000; }
+    .signature { position: absolute; bottom: 60px; left: 60px; width: 200px; height: 40px; background: white; border-radius: 4px; display: flex; align-items: center; padding-left: 50px; font-style: italic; color: #000; font-size: 0.9rem; }
+    .cvv { position: absolute; bottom: 68px; right: 40px; background: white; color: #000; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+    .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 2rem 0; }
+    .detail-item strong { display: block; color: var(--gray); font-size: 0.9rem; margin-bottom: 4px; }
+    .detail-item span { font-weight: 600; }
+
+    .timeline { margin: 2rem 0; }
+    .timeline-item { display: flex; gap: 1rem; margin-bottom: 1rem; align-items: flex-start; }
+    .timeline-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .timeline-icon.done { background: var(--success); color: white; }
+    .timeline-icon.current { background: var(--primary); color: white; animation: pulse 1.5s infinite; }
+    .timeline-content { flex: 1; }
+    .timeline-content h4 { margin: 0; font-size: 1rem; }
+    .timeline-content p { margin: 4px 0 0; font-size: 0.85rem; color: var(--gray); }
+
+    .btn-back { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--gray); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; margin-top: 1rem; }
+    .btn-back:hover { background: #4b5563; }
+
+    .loading, .error { text-align: center; padding: 3rem; color: var(--gray); }
+    .hidden { display: none; }
+
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.4); } 70% { box-shadow: 0 0 0 10px rgba(37,99,235,0); } 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); } }
+    @keyframes fadeInOut { 0% { opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Track Your Card Order</h1>
+    <div id="orderRef" class="order-ref">Loading...</div>
+    <div id="statusBadge" class="status created">Loading...</div>
+  </div>
+
+  <div id="loading" class="loading">
+    <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem; color:var(--primary);"></i>
+    <p>Loading order details...</p>
+  </div>
+
+  <div id="error" class="error hidden">
+    <i class="fa-solid fa-exclamation-triangle" style="font-size:2rem; color:var(--danger);"></i>
+    <p id="errorMsg">Order not found.</p>
+  </div>
+
+  <div id="content" class="hidden">
+    <!-- Card Preview -->
+    <div class="card-preview">
+      <div class="card-wrapper">
+        <div id="previewCard" class="credit-card front">
+          <div class="chip"></div>
+          <div id="previewNumber" class="card-number">•••• •••• •••• 1234</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div id="previewName" class="card-name">YOUR NAME</div>
+            <img src="https://via.placeholder.com/50x30/ffffff/000000/?text=VISA" alt="Visa">
+          </div>
+        </div>
+        <div id="backCard" class="credit-card back" style="position:absolute; top:0; left:0;">
+          <div class="magstripe"></div>
+          <div class="signature">Authorized Signature</div>
+          <div class="cvv">123</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Details -->
+    <div class="details-grid">
+      <div class="detail-item">
+        <strong>Card Type</strong>
+        <span id="cardType">—</span>
+      </div>
+      <div class="detail-item">
+        <strong>Theme</strong>
+        <span id="cardTheme">—</span>
+      </div>
+      <div class="detail-item">
+        <strong>Home Address</strong>
+        <span id="homeAddress">—</span>
+      </div>
+      <div class="detail-item">
+        <strong>Shipping Address</strong>
+        <span id="shippingAddress">—</span>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline">
+      <div class="timeline-item">
+        <div id="step1Icon" class="timeline-icon done"><i class="fa-solid fa-check"></i></div>
+        <div class="timeline-content">
+          <h4>Order Placed</h4>
+          <p id="orderDate">—</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div id="step2Icon" class="timeline-icon"><i class="fa-solid fa-cog"></i></div>
+        <div class="timeline-content">
+          <h4>Processing</h4>
+          <p>Your card is being prepared</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div id="step3Icon" class="timeline-icon"><i class="fa-solid fa-truck"></i></div>
+        <div class="timeline-content">
+          <h4>Shipped</h4>
+          <p>On its way to you</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div id="step4Icon" class="timeline-icon"><i class="fa-solid fa-box"></i></div>
+        <div class="timeline-content">
+          <h4>Delivered</h4>
+          <p>Enjoy your new card!</p>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-back" onclick="window.location.href='dashboard.html'">
+      <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+    </button>
+  </div>
+</div>
+
+<script>
+  // === Supabase Config ===
+  const SUPABASE_URL = 'https://zccetwodydozjujbskwk.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIzNzAyMTUsImV4cCI6MjA3Nzk0NjIxNX0.AaPLKevLPsMXi2JkfQ8mvN2Q9Q6--zIImCGJO3huef0';
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  
+  // === URL & DOM Elements ===
+  const urlParams = new URLSearchParams(window.location.search);
+  const orderRef = urlParams.get('ref');
+  
+  const $ = (id) => document.getElementById(id);
+  const elements = {
+    loading: $('loading'),
+    error: $('error'),
+    errorMsg: $('errorMsg'),
+    content: $('content'),
+    orderRef: $('orderRef'),
+    statusBadge: $('statusBadge'),
+    previewCard: $('previewCard'),
+    previewNumber: $('previewNumber'),
+    previewName: $('previewName'),
+    cardType: $('cardType'),
+    cardTheme: $('cardTheme'),
+    homeAddress: $('homeAddress'),
+    shippingAddress: $('shippingAddress'),
+    orderDate: $('orderDate'),
+    step1Icon: $('step1Icon'),
+    step2Icon: $('step2Icon'),
+    step3Icon: $('step3Icon'),
+    step4Icon: $('step4Icon')
+  };
+  
+  // === Main Load Function ===
+  async function loadOrder() {
+    if (!orderRef) return showError('No order reference provided.');
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      alert('Please log in to track your order.');
+      window.location.href = 'auth.html';
+      return;
+    }
+    
+    const { data: order, error } = await supabase
+      .from('card_orders')
+      .select('*')
+      .eq('order_ref', orderRef)
+      .eq('user_id', user.id)
+      .single();
+    
+    if (error || !order) return showError('Order not found or access denied.');
+    
+    renderOrder(order);
+  }
+  
+  // === Error Handler ===
+  function showError(msg) {
+    elements.loading.classList.add('hidden');
+    elements.error.classList.remove('hidden');
+    elements.errorMsg.textContent = msg;
+  }
+  
+  // === Render Order Data ===
+  function renderOrder(order) {
+    elements.loading.classList.add('hidden');
+    elements.content.classList.remove('hidden');
+    
+    // Header
+    elements.orderRef.textContent = order.order_ref;
+    
+    const statusMap = {
+      'Order Created': 'created',
+      'Processing': 'processing',
+      'Shipped': 'shipped',
+      'Delivered': 'delivered'
+    };
+    const statusClass = statusMap[order.status] || 'created';
+    elements.statusBadge.textContent = order.status;
+    elements.statusBadge.className = `status ${statusClass}`;
+    
+    // Card Preview
+    elements.previewName.textContent = order.name;
+    elements.previewNumber.textContent = order.masked_number || '•••• •••• •••• 1234';
+    elements.previewCard.className = `credit-card front theme-${order.theme || 'blue'}`;
+    
+    // Details
+    elements.cardType.textContent = order.card_type === 'virtual' ? 'Virtual' : 'Physical';
+    elements.cardTheme.textContent = (order.theme || 'blue').charAt(0).toUpperCase() + (order.theme || 'blue').slice(1);
+    
+    // Addresses (from JSONB)
+    const home = order.home || {};
+    const ship = order.shipping || {};
+    elements.homeAddress.textContent = home.street ?
+      `${home.street}, ${home.city}, ${home.state} ${home.postal}` :
+      'N/A';
+    
+    elements.shippingAddress.textContent = order.card_type === 'virtual' ?
+      (ship.mode || 'Digital Delivery') :
+      ship.street ?
+      `${ship.street}, ${ship.city}, ${ship.state} ${ship.postal}` :
+      'Same as Home';
+    
+    elements.orderDate.textContent = new Date(order.order_date).toLocaleString();
+    
+    // Timeline
+    const steps = ['Order Created', 'Processing', 'Shipped', 'Delivered'];
+    const currentIndex = steps.indexOf(order.status);
+    [1, 2, 3, 4].forEach(i => {
+      const icon = elements[`step${i}Icon`];
+      if (!icon) return;
+      icon.classList.remove('current', 'done');
+      if (i - 1 < currentIndex) icon.classList.add('done');
+      if (i - 1 === currentIndex) icon.classList.add('current');
+    });
+  }
+  
+  // === Init ===
+  loadOrder();
+</script>
+</body>
+</html>

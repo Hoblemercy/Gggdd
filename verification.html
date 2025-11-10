@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Verify Account - NEF Bank</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root{--bg:#f8f9fa;--card-bg:#fff;--text:#1a1a1a;--muted:#6b7280;--accent:#3b82f6;--border:rgba(0,0,0,.1);--success:#10b981;--warning:#f59e0b;--danger:#ef4444;}
+    *{box-sizing:border-box;margin:0;padding:0;}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:20px;}
+    .container{max-width:600px;margin:0 auto;background:var(--card-bg);border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.1);}
+    .header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;padding:24px;text-align:center;}
+    .header h1{font-size:20px;margin-bottom:8px;}
+    .header p{font-size:14px;opacity:0.9;}
+    .content{padding:24px;}
+    .alert{padding:16px;border-radius:12px;margin-bottom:20px;font-size:14px;}
+    .alert.warning{background:#fffbeb;color:#92400e;border:1px solid #fde68a;}
+    .alert.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;}
+    .progress-container{margin:24px 0;}
+    #progress-steps{display:flex;justify-content:space-between;align-items:center;position:relative;}
+    #progress-steps::before{content:'';position:absolute;top:50%;left:0;right:0;height:4px;background:#e5e7eb;z-index:0;transform:translateY(-50%);}
+    #progress-steps::after{content:'';position:absolute;top:50%;left:0;height:4px;background:var(--accent);width:0;transition:width .4s ease;transform:translateY(-50%);z-index:1;}
+    .step{position:relative;z-index:2;background:var(--card-bg);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted);border:3px solid #e5e7eb;transition:all .3s;}
+    .step.active{color:var(--accent);border-color:var(--accent);}
+    .step.done{color:#fff;background:var(--success);border-color:var(--success);}
+    .step.done i{display:block;}
+    .step-label{margin-top:8px;font-size:13px;text-align:center;color:var(--muted);}
+    .step.active .step-label{color:var(--text);font-weight:600;}
+    .section{margin-top:32px;padding:20px;background:#f9fafb;border-radius:12px;border:1px solid var(--border);}
+    .section h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+    .upload-area{border:2px dashed #cbd5e1;padding:24px;border-radius:12px;text-align:center;background:#f8fafc;cursor:pointer;transition:all .2s;}
+    .upload-area.dragover{background:#ebf8ff;border-color:var(--accent);}
+    .upload-area i{font-size:32px;color:var(--muted);margin-bottom:12px;}
+    .upload-area p{font-size:14px;color:var(--muted);}
+    .upload-area input{display:none;}
+    .file-list{margin-top:12px;}
+    .file-item{display:flex;align-items:center;gap:8px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:8px;font-size:13px;}
+    .file-item i{color:var(--success);}
+    .file-item .remove{color:var(--danger);cursor:pointer;}
+    .form-group{margin-bottom:16px;}
+    .form-group label{display:block;margin-bottom:6px;font-weight:600;font-size:14px;}
+    .form-group input,.form-group select{width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);font-size:14px;}
+    .btn{width:100%;padding:14px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:16px;cursor:pointer;margin-top:20px;transition:opacity .2s;}
+    .btn:hover{opacity:.9;}
+    .btn:disabled{background:#9ca3af;cursor:not-allowed;}
+    .loading{opacity:.6;pointer-events:none;}
+    .loading::after{content:'';display:inline-block;width:16px;height:16px;border:2px solid #f3f3f3;border-top:2px solid var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin-left:8px;}
+    @keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+
+    /* TOAST */
+    .toast-container{position:fixed;top:1rem;right:1rem;z-index:9999;display:flex;flex-direction:column;gap:.75rem;max-width:360px;}
+    .toast{background:#1f2937;color:white;padding:1rem 1.25rem;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.15);display:flex;align-items:center;gap:.75rem;font-size:.95rem;opacity:0;transform:translateX(100%);transition:all .3s ease;min-width:280px;}
+    .toast.show{opacity:1;transform:translateX(0);}
+    .toast.success{background:#10b981;}
+    .toast.error{background:#ef4444;}
+    .toast.info{background:#3b82f6;}
+    .toast .close{margin-left:auto;cursor:pointer;font-size:1.2rem;opacity:.8;}
+    .toast .close:hover{opacity:1;}
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Verify Your Account</h1>
+    <p>Complete all steps to activate your card</p>
+  </div>
+
+  <div class="content">
+
+    <div class="alert warning">
+      <strong>Funds on Hold:</strong> Identity verification required.
+    </div>
+
+    <div class="alert info">
+      <strong>Next:</strong> Upload documents. Review within 24 hours.
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-container">
+      <div id="progress-steps">
+        <div class="step done"><i class="fa fa-check"></i></div>
+        <div class="step active">2</div>
+        <div class="step">3</div>
+        <div class="step">4</div>
+      </div>
+      <div class="step-labels">
+        <div class="step-label">Personal Info</div>
+        <div class="step-label">Documents</div>
+        <div class="step-label">Business</div>
+        <div class="step-label">Token</div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="section" id="step1">
+      <h3>Personal Information</h3>
+      <div class="form-group"><label>Full Name</label><input type="text" id="fullName"></div>
+      <div class="form-group"><label>Date of Birth</label><input type="date" id="dob"></div>
+      <div class="form-group"><label>Address</label><input type="text" id="address"></div>
+      <button class="btn" id="savePersonal">Save & Continue</button>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="section" id="step2" style="display:none">
+      <h3>Upload ID & Proof</h3>
+      <div class="upload-area" id="idUpload"><i class="fa fa-id-card"></i><p>Government ID (Front & Back)</p><input type="file" accept="image/*,.pdf" id="idFile"><div class="file-list" id="idList"></div></div>
+      <div class="upload-area" id="residenceUpload" style="margin-top:16px"><i class="fa fa-home"></i><p>Proof of Residence</p><input type="file" accept="image/*,.pdf" id="residenceFile"><div class="file-list" id="residenceList"></div></div>
+      <button class="btn" id="saveDocs">Continue</button>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="section" id="step3" style="display:none">
+      <h3>Business Verification</h3>
+      <div class="form-group"><label>Business Name</label><input type="text" id="bizName"></div>
+      <div class="form-group"><label>Registration Number</label><input type="text" id="bizReg"></div>
+      <div class="upload-area" id="bizProofUpload"><i class="fa fa-file-contract"></i><p>Signed Form (PDF)</p><input type="file" accept=".pdf" id="bizFormFile"><div class="file-list" id="bizFormList"></div></div>
+      <button class="btn" id="saveBusiness">Submit for Review</button>
+    </div>
+
+    <!-- Step 4 – SINGLE TOKEN INPUT -->
+    <div class="section" id="step4" style="display:none">
+      <h3>Enter Token</h3>
+      <p>Contact agent for your token. Use your <strong>Reference</strong>:</p>
+
+      <div class="form-group" style="margin-top:16px;">
+        <label>Token Code</label>
+        <input type="text" id="tokenInput" placeholder="e.g. ABC123XYZ" maxlength="30"
+               style="text-transform:uppercase;letter-spacing:2px;font-size:18px;">
+      </div>
+
+      <p style="margin-top:12px;font-size:13px;color:var(--muted)">
+        Reference: <strong id="refNumber">Loading...</strong>
+      </p>
+      <button class="btn" id="verifyToken">Verify & Activate</button>
+    </div>
+
+    <!-- Success -->
+    <div id="successMessage" style="display:none;text-align:center;padding:32px;">
+      <i class="fa fa-check-circle" style="font-size:48px;color:var(--success);margin-bottom:16px;"></i>
+      <h3>Verification Submitted</h3>
+      <p>Review within 24 hours. Card will be shipped to:</p>
+      <p><strong id="shipAddress">—</strong></p>
+      <button class="btn" onclick="window.location.href='dashboard.html'">Go to Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  // === SUPABASE ===
+  const SUPABASE_URL = 'https://zccetwodydozjujbskwk.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIzNzAyMTUsImV4cCI6MjA3Nzk0NjIxNX0.AaPLKevLPsMXi2JkfQ8mvN2Q9Q6--zIImCGJO3huef0';
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+  let user = null;
+  let verificationId = null;
+
+  // === ELEMENTS ===
+  const $ = id => document.getElementById(id);
+  const progressBar = $('progress-steps');
+  const steps = document.querySelectorAll('#progress-steps .step');
+  const sections = {1: $('step1'), 2: $('step2'), 3: $('step3'), 4: $('step4')};
+  const successMsg = $('successMessage');
+
+  // === TOAST ===
+function showToast(message, type = 'info', duration = 4000, title = null) {
+  // === 1. Save to Supabase (fire-and-forget) ===
+  (async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || null;
+      
+      // Auto-generate title if not provided
+      const finalTitle = title || message.split('\n')[0].substring(0, 50);
+      
+      supabase
+        .from('notifications')
+        .insert({
+          title: finalTitle, // REQUIRED: satisfies NOT NULL
+          message: message,
+          type: type,
+          user_id: userId,
+          read: false,
+          created_at: new Date().toISOString()
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error('Failed to save notification:', error.message);
+          }
+        });
+    } catch (err) {
+      console.error('Auth error in toast save:', err);
+    }
+  })();
+  
+  // === 2. Show toast in UI ===
+  const container = document.getElementById('toastContainer');
+  if (!container) {
+    console.warn('toastContainer not found! Add <div id="toastContainer"></div> to your HTML.');
+    return;
+  }
+  
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <i class="fa ${
+      type === 'success' ? 'fa-check-circle' :
+      type === 'error' ? 'fa-exclamation-circle' :
+      type === 'warning' ? 'fa-exclamation-triangle' :
+      'fa-info-circle'
+    }"></i>
+    <div class="toast-content">
+      ${title ? `<strong>${title}</strong><br>` : ''}
+      <span>${message}</span>
+    </div>
+    <span class="close">×</span>
+  `;
+  
+  container.appendChild(toast);
+  
+  setTimeout(() => toast.classList.add('show'), 50);
+  
+  toast.querySelector('.close').onclick = () => toast.remove();
+  
+  if (duration > 0) {
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, duration);
+  }
+}
+  // === INIT ===
+  document.addEventListener('DOMContentLoaded', async () => {
+    const { data: { user: u } } = await supabase.auth.getUser();
+    if (!u) return (location.href = 'auth.html');
+    user = u;
+
+    await loadVerification();
+    setupUploads();
+    setupTokenInput();
+  });
+
+  // === LOAD FROM SUPABASE ===
+  async function loadVerification() {
+    const { data, error } = await supabase
+      .from('verification_requests')
+      .select('*')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') {
+      showToast('Failed to load verification data', 'error');
+      console.error(error);
+      return showStep(1);
+    }
+
+    if (!data) return showStep(1);
+
+    verificationId = data.id;
+    $('refNumber').textContent = `REF-${data.id.slice(0,8).toUpperCase()}`;
+
+    let step = 1;
+    if (data.id_proof?.length > 0) step = 2;
+    if (data.business_name) step = 3;
+    if (data.token) step = 4;
+
+    if (data.status === 'pending') {
+      showStep(4);
+      $('verifyToken').textContent = 'Submitted';
+      $('verifyToken').disabled = true;
+      showToast('Verification under review', 'info', 5000);
+      return;
+    }
+
+    showStep(step);
+    fillForm(data);
+  }
+
+  function fillForm(data) {
+    if (data.full_name) $('fullName').value = data.full_name;
+    if (data.dob) $('dob').value = data.dob;
+    if (data.address) $('address').value = data.address;
+    if (data.business_name) $('bizName').value = data.business_name;
+    if (data.business_reg) $('bizReg').value = data.business_reg;
+    if (data.token) $('tokenInput').value = data.token;
+  }
+
+  // === SHOW STEP ===
+  function showStep(n) {
+    Object.values(sections).forEach(s => s.style.display = 'none');
+    sections[n].style.display = 'block';
+    updateProgress(n - 1);
+  }
+
+  function updateProgress(idx) {
+    steps.forEach((s, i) => {
+      s.classList.remove('active', 'done');
+      if (i < idx) s.classList.add('done');
+      if (i === idx) s.classList.add('active');
+    });
+    progressBar.style.setProperty('--progress-width', `${(idx / 3) * 100}%`);
+  }
+
+  // === UPLOADS ===
+  function setupUploads() {
+    setupUpload('idUpload', 'idFile', 'idList', 'id');
+    setupUpload('residenceUpload', 'residenceFile', 'residenceList', 'residence');
+    setupUpload('bizProofUpload', 'bizFormFile', 'bizFormList', 'form');
+  }
+
+  async function setupUpload(areaId, inputId, listId, type) {
+    const area = $(areaId);
+    const input = $(inputId);
+    const list = $(listId);
+
+    area.onclick = () => input.click();
+    ['dragover', 'dragleave', 'drop'].forEach(ev => {
+      area.addEventListener(ev, e => {
+        e.preventDefault();
+        area.classList.toggle('dragover', ev === 'dragover' || ev === 'drop');
+      });
+    });
+    area.ondrop = e => handleFiles(e.dataTransfer.files, list, type);
+    input.onchange = () => handleFiles(input.files, list, type);
+  }
+
+  async function handleFiles(files, list, type) {
+    for (const file of files) {
+      const path = `${user.id}/${type}/${Date.now()}_${file.name}`;
+      const { error } = await supabase.storage.from('verification-docs').upload(path, file);
+      if (error) {
+        showToast('Upload failed: ' + error.message, 'error');
+        continue;
+      }
+
+      const item = document.createElement('div');
+      item.className = 'file-item';
+      item.innerHTML = `<i class="fa fa-file"></i> ${file.name} <span class="remove">×</span>`;
+      list.appendChild(item);
+      item.querySelector('.remove').onclick = () => item.remove();
+    }
+  }
+
+  // === SAVE PERSONAL ===
+  $('savePersonal').onclick = async () => {
+    const data = {
+      full_name: $('fullName').value.trim(),
+      dob: $('dob').value,
+      address: $('address').value.trim()
+    };
+    if (!data.full_name || !data.dob || !data.address) {
+      return showToast('Please fill all personal fields', 'error');
+    }
+
+    await upsertVerification(data);
+    showStep(2);
+    showToast('Personal info saved', 'success');
+  };
+
+  // === SAVE DOCS ===
+  $('saveDocs').onclick = async () => {
+    if (!$('idList').children.length || !$('residenceList').children.length) {
+      return showToast('Upload both ID and proof of residence', 'error');
+    }
+    showStep(3);
+    showToast('Documents ready', 'success');
+  };
+
+  // === SAVE BUSINESS ===
+  $('saveBusiness').onclick = async () => {
+    const data = {
+      business_name: $('bizName').value.trim(),
+      business_reg: $('bizReg').value.trim()
+    };
+    if (!data.business_name || !data.business_reg || !$('bizFormList').children.length) {
+      return showToast('Complete all business fields and upload form', 'error');
+    }
+    await upsertVerification(data);
+    showStep(4);
+    showToast('Business info saved', 'success');
+  };
+
+  // === SINGLE TOKEN INPUT ===
+  function setupTokenInput() {
+    const input = $('tokenInput');
+    input.focus();
+    input.addEventListener('input', () => {
+      input.value = input.value.toUpperCase();
+    });
+  }
+
+  // === VERIFY TOKEN (WORKS!) ===
+  $('verifyToken').onclick = async () => {
+    const token = $('tokenInput').value.trim();
+    if (!token || token.length < 4) {
+      return showToast('Enter a valid token (minimum 4 characters)', 'error');
+    }
+
+    const btn = $('verifyToken');
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.textContent = 'Submitting...';
+
+    try {
+      await upsertVerification({ token, status: 'pending' });
+      $('shipAddress').textContent = $('address').value;
+      successMsg.style.display = 'block';
+      sections[4].style.display = 'none';
+      showToast('Verification submitted! Review in 24h', 'success', 6000);
+    } catch (err) {
+      showToast('Submission failed. Try again.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Verify & Activate';
+    }
+  };
+
+  // === UPSERT TO SUPABASE (ROBUST) ===
+  async function upsertVerification(updates) {
+    const payload = { user_id: user.id, ...updates };
+
+    if (verificationId) {
+      const { error } = await supabase
+        .from('verification_requests')
+        .update(payload)
+        .eq('id', verificationId);
+
+      if (error) {
+        showToast('Update failed: ' + error.message, 'error');
+        throw error;
+      }
+    } else {
+      const { data, error } = await supabase
+        .from('verification_requests')
+        .insert(payload)
+        .select();
+
+      if (error) {
+        showToast('Save failed: ' + error.message, 'error');
+        console.error('Insert error:', error);
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        showToast('No data returned from server', 'error');
+        throw new Error('Insert returned no data');
+      }
+
+      verificationId = data[0].id;
+      $('refNumber').textContent = `REF-${verificationId.slice(0,8).toUpperCase()}`;
+    }
+  }
+
+  // === PROGRESS BAR CSS FIX ===
+  const style = document.createElement('style');
+  style.textContent = `#progress-steps::after{width:var(--progress-width,0%)}`;
+  document.head.appendChild(style);
+</script>
+</body>
+</html>

@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEF Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8f9fa; --card: #fff; --text: #1a1a1a; --muted: #6b7280;
+      --accent: #3b82f6; --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+      --border: rgba(0,0,0,.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* Password Gate */
+    #passwordGate {
+      position: fixed; inset: 0; background: rgba(0,0,0,.8); display: flex;
+      align-items: center; justify-content: center; z-index: 9999;
+    }
+    #passwordGate .gate-box {
+      background: var(--card); padding: 32px; border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.15); text-align: center; max-width: 400px; width: 90%;
+    }
+    #passwordGate input { width: 100%; padding: 12px; margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+    #passwordGate button { background: var(--accent); color: #fff; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; }
+    #passwordGate .error { color: var(--danger); margin-top: 8px; font-size: .9rem; }
+
+    /* Dashboard */
+    #adminDashboard { display: none; }
+    .header {
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: #fff;
+      padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 24px;
+    }
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 16px; border: none; background: #e5e7eb;
+      border-radius: 8px; cursor: pointer; font-weight: 600;
+      font-size: 14px; transition: all .2s;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; align-items: center;
+    }
+    .search-box, .filter-box { flex: 1; min-width: 200px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+    }
+    .refresh-btn, .send-btn {
+      background: var(--accent); color: #fff; padding: 8px 16px;
+      border: none; border-radius: 8px; cursor: pointer;
+      font-weight: 600; font-size: 14px;
+    }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card); padding: 16px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.1); text-align: center;
+      border-top: 4px solid;
+    }
+    .stat-card.total { border-color: var(--accent); }
+    .stat-card.pending { border-color: var(--warning); }
+    .stat-card.verified, .stat-card.approved { border-color: var(--success); }
+    .stat-card.rejected { border-color: var(--danger); }
+
+    .card {
+      background: var(--card); padding: 20px; border-radius: 12px;
+      margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    .card h4 { margin-bottom: 12px; color: #1e3a8a; font-size: 1.1rem; }
+
+    .table-container {
+      background: var(--card); border-radius: 12px;
+      overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,.1);
+    }
+    table { width: 100%; border-collapse: collapse; display: none; }
+    th { background: #f1f5f9; padding: 12px 16px; text-align: left; font-weight: 600; font-size: .9rem; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: .9rem; vertical-align: top; }
+    tr:hover { background: #f8fafc; }
+
+    .request-card, .user-card {
+      display: block; padding: 16px; border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    .request-card:last-child, .user-card:last-child { border-bottom: none; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-header strong { font-size: 1rem; }
+    .card-meta { font-size: .8rem; color: var(--muted); }
+    .badge {
+      padding: 4px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    }
+    .badge.pending { background: #fffbeb; color: #92400e; }
+    .badge.approved { background: #ecfdf5; color: #065f46; }
+    .badge.rejected { background: #fee2e2; color: #991b1b; }
+    .badge.OrderCreated { background: #dbeafe; color: #1e40af; }
+    .badge.Processing { background: #fef3c7; color: #92400e; }
+    .badge.Shipped { background: #fefce8; color: #ca8a04; }
+    .badge.Delivered { background: #ecfdf5; color: #065f46; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      padding: 6px 12px; border: none; border-radius: 8px;
+      font-size: .85rem; font-weight: 600; cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-approve { background: var(--success); color: #fff; }
+    .btn-reject { background: var(--danger); color: #fff; }
+    .btn-view, .btn-more { background: #6b7280; color: #fff; }
+    .btn:hover { opacity: .9; transform: translateY(-1px); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+    .alert { padding: 12px; border-radius: 8px; margin-bottom: 8px; font-size: 0.9rem; }
+    .alert-info { background: #dbeafe; color: #1e40af; }
+    .alert-success { background: #d1fae5; color: #065f46; }
+    .alert-private { background: #fef3c7; color: #92400e; }
+
+    .loading, .empty { text-align: center; padding: 40px; color: var(--muted); font-style: italic; }
+    .hidden { display: none; }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; opacity: 0; visibility: hidden; transition: all .3s;
+    }
+    .modal.show { opacity: 1; visibility: visible; }
+    .modal-content {
+      background: #fff; border-radius: 16px; max-width: 95%; width: 100%;
+      max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+    }
+    .modal-header {
+      padding: 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .info-item {
+      background: #f9fafb; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); font-size: .9rem;
+    }
+    .info-item strong { display: block; margin-bottom: 4px; font-size: .8rem; color: var(--muted); }
+
+    .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+    .file-card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+    .file-preview { height: 100px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .file-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .file-preview i { font-size: 28px; color: var(--muted); }
+    .file-info { padding: 8px; font-size: .8rem; text-align: center; }
+    .file-info a { color: var(--accent); text-decoration: none; }
+
+    .toast-container {
+      position: fixed; top: 1rem; right: 1rem; z-index: 9999;
+      display: flex; flex-direction: column; gap: .75rem;
+    }
+    .toast {
+      background: #1f2937; color: #fff; padding: .9rem 1.2rem;
+      border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,.15);
+      display: flex; align-items: center; gap: .75rem;
+      font-size: .9rem; opacity: 0; transform: translateX(100%);
+      transition: all .3s; min-width: 260px;
+    }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    .toast .close { margin-left: auto; cursor: pointer; font-size: 1.2rem; opacity: .8; }
+
+    @media (min-width: 768px) {
+      table { display: table; }
+      .request-card, #mobileCards, #mobileOrders, #mobileUsers { display: none; }
+    }
+    @media (max-width: 640px) {
+      .controls { flex-direction: column; }
+      .search-box, .filter-box { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PASSWORD GATE -->
+<div id="passwordGate">
+  <div class="gate-box">
+    <h2>Admin Access</h2>
+    <p>Enter secret key to continue</p>
+    <input type="password" id="secretKey" placeholder="Secret Key" />
+    <button onclick="checkKey()">Unlock Dashboard</button>
+    <div class="error" id="errorMsg"></div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div id="adminDashboard">
+  <div class="container">
+    <div class="header">
+      <h1>NEF Admin Dashboard</h1>
+      <p>Orders • Verifications • Users • Notifications</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('orders')">Orders</button>
+      <button class="tab-btn" onclick="switchTab('verifications')">Verifications</button>
+      <button class="tab-btn" onclick="switchTab('users')">Users</button>
+      <button class="tab-btn" onclick="switchTab('notifications')">Notifications</button>
+    </div>
+
+    <!-- ORDERS TAB -->
+    <div id="ordersTab">
+      <div class="controls">
+        <div class="search-box"><input type="text" id="searchOrders" placeholder="Search orders…"></div>
+        <div class="filter-box">
+          <select id="statusFilterOrders">
+            <option value="">All Status</option>
+            <option value="Order Created">Created</option>
+            <option value="Processing">Processing</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+          </select>
+        </div>
+        <button class="refresh-btn" onclick="loadOrders()">Refresh</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card total"><h3>Total</h3><div class="count" id="totalOrders">0</div></div>
+        <div class="stat-card pending"><h3>Created</h3><div class="count" id="createdCount">0</div></div>
+        <div class="stat-card pending"><h3>Processing</h3><div class="count" id="processingCount">0</div></div>
+        <div class="stat-card pending"><h3>Shipped</h3><div class="count" id="shippedCount">0</div></div>
+        <div class="stat-card verified"><h3>Delivered</h3><div class="count" id="deliveredCount">0</div></div>
+      </div>
+
+      <div class="table-container">
+        <div id="loadingOrders" class="loading">Loading orders…</div>
+        <div id="emptyOrders" class="empty hidden">No orders found.</div>
+        <table id="ordersTable" class="hidden">
+          <thead><tr>
+            <th>Ref</th><th>Name</th><th>Card</th><th>Type</th><th>Home</th><th>Shipping</th><th>Date</th><th>Status</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="mobileOrders"></div>
+      </div>
+    </div>
+
+    <!-- VERIFICATIONS TAB -->
+    <div id="verificationsTab" class="hidden">
+      <div class="controls">
+        <div class="search-box"><input type="text" id="searchVerifs" placeholder="Search by name, REF, token…"></div>
+        <div class="filter-box">
+          <select id="statusFilterVerifs">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <button class="refresh-btn" onclick="loadVerifications()">Refresh</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card total"><h3>Total</h3><div class="count" id="totalVerifs">0</div></div>
+        <div class="stat-card pending"><h3>Pending</h3><div class="count" id="pendingCount">0</div></div>
+        <div class="stat-card approved"><h3>Approved</h3><div class="count" id="approvedCount">0</div></div>
+        <div class="stat-card rejected"><h3>Rejected</h3><div class="count" id="rejectedCount">0</div></div>
+      </div>
+
+      <div class="table-container">
+        <div id="loadingVerifs" class="loading">Loading verifications…</div>
+        <div id="emptyVerifs" class="empty hidden">No verifications found.</div>
+        <table id="requestsTable" class="hidden">
+          <thead><tr><th>Ref</th><th>User</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="requestsBody"></tbody>
+        </table>
+        <div id="mobileCards"></div>
+      </div>
+    </div>
+
+    <!-- USERS TAB -->
+    <div id="usersTab" class="hidden">
+      <div class="card">
+        <h4>Send Notification</h4>
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="msgTitle" placeholder="Notification title">
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea id="msgText" placeholder="Type your message..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Target (Email or UID)</label>
+          <input type="text" id="targetInput" placeholder="user@example.com or UUID">
+        </div>
+        <button class="send-btn" onclick="sendNotification()">Send Message</button>
+        <div id="sendStatus"></div>
+      </div>
+
+      <div class="controls">
+        <input type="text" id="searchUsers" placeholder="Search by name, email, username…">
+        <button class="refresh-btn" onclick="loadUsers()">Refresh Users</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card total"><h3>Total Users</h3><div class="count" id="totalUsers">0</div></div>
+      </div>
+
+      <div class="table-container">
+        <div id="loadingUsers" class="loading">Loading users…</div>
+        <div id="emptyUsers" class="empty hidden">No users found.</div>
+        <table id="usersTable" class="hidden">
+          <thead><tr><th>Avatar</th><th>Name</th><th>Email</th><th>Username</th><th>Phone</th><th>Address</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+      <div id="mobileUsers"></div>
+    </div>
+
+    <!-- NOTIFICATIONS TAB -->
+    <div id="notificationsTab" class="hidden">
+      <div class="card">
+        <h4>Recent Notifications</h4>
+        <div id="notifications">
+          <div class="alert alert-info">Loading notifications...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal" id="reviewModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Review</h2>
+        <button class="close">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+</div>
+
+<script>
+  const ADMIN_SECRET_KEY = "Joshua02$$";
+  const SUPABASE_URL = 'https://zccetwodydozjujbskwk.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIzNzAyMTUsImV4cCI6MjA3Nzk0NjIxNX0.AaPLKevLPsMXi2JkfQ8mvN2Q9Q6--zIImCGJO3huef0';
+  const SUPABASE_SERVICE_ROLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MjM3MDIxNSwiZXhwIjoyMDc3OTQ2MjE1fQ.egmOonhS64_DKS3qKsdcrAL9oshvdVdxMH8_w1XtWdY';
+
+  let supabaseAnon, supabaseAdmin;
+  const $ = id => document.getElementById(id);
+  const modal = $('reviewModal');
+  const modalBody = $('modalBody');
+  const modalTitle = $('modalTitle');
+  const closeBtn = modal.querySelector('.close');
+  let allOrders = [], allVerifs = [], allUsers = [], currentRequest = null;
+
+  // Toast Notification
+  function showToast(message, type = 'info', duration = 4000, title = null) {
+    (async () => {
+      try {
+        const { data: { user } } = await supabaseAnon.auth.getUser();
+        const finalTitle = title || message.split('\n')[0].substring(0, 50);
+        supabaseAnon.from('notifications').insert({
+          title: finalTitle, message, type, user_id: user?.id || null, read: false, created_at: new Date().toISOString()
+        });
+      } catch (err) { console.error(err); }
+    })();
+
+    const container = $('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+      <i class="fa ${type==='success'?'fa-check-circle':type==='error'?'fa-exclamation-circle':type==='warning'?'fa-exclamation-triangle':'fa-info-circle'}"></i>
+      <div class="toast-content">
+        ${title ? `<strong>${title}</strong><br>` : ''}
+        <span>${message}</span>
+      </div>
+      <span class="close">×</span>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 50);
+    toast.querySelector('.close').onclick = () => toast.remove();
+    if (duration > 0) setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, duration);
+  }
+
+  function checkKey() {
+    const input = $('secretKey')?.value.trim();
+    const error = $('errorMsg');
+    if (input !== ADMIN_SECRET_KEY) {
+      error.textContent = 'Incorrect key. Try again.';
+      return;
+    }
+    error.textContent = '';
+    $('passwordGate').style.display = 'none';
+    $('adminDashboard').style.display = 'block';
+
+    supabaseAnon = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    supabaseAdmin = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE);
+
+    setupEvents();
+    loadOrders();
+    loadVerifications();
+    loadUsers();
+    loadNotifications();
+    subscribeRealtime();
+    setInterval(() => {
+      if (!$('ordersTab').classList.contains('hidden')) loadOrders();
+      if (!$('verificationsTab').classList.contains('hidden')) loadVerifications();
+      if (!$('usersTab').classList.contains('hidden')) loadUsers();
+      if (!$('notificationsTab').classList.contains('hidden')) loadNotifications();
+    }, 30000);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#ordersTab, #verificationsTab, #usersTab, #notificationsTab').forEach(t => t.classList.add('hidden'));
+    $(tab + 'Tab').classList.remove('hidden');
+    document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+  }
+
+  function setupEvents() {
+    $('#searchOrders')?.addEventListener('input', () => setTimeout(filterOrders, 300));
+    $('#statusFilterOrders')?.addEventListener('change', filterOrders);
+    $('#searchVerifs')?.addEventListener('input', () => setTimeout(filterVerifs, 300));
+    $('#statusFilterVerifs')?.addEventListener('change', filterVerifs);
+    $('#searchUsers')?.addEventListener('input', () => { const s = $('#searchUsers').value.toLowerCase(); renderUsers(allUsers.filter(u => (u.full_name||'').toLowerCase().includes(s) || (u.email||'').toLowerCase().includes(s) || (u.username||'').toLowerCase().includes(s))); });
+    $('#secretKey')?.addEventListener('keypress', e => { if (e.key === 'Enter') checkKey(); });
+    closeBtn.onclick = () => modal.classList.remove('show');
+    modal.onclick = e => { if (e.target === modal) modal.classList.remove('show'); };
+  }
+
+  // === ORDERS ===
+  async function loadOrders() {
+    const [l, t, e, m] = [$('loadingOrders'), $('ordersTable'), $('emptyOrders'), $('mobileOrders')];
+    l.classList.remove('hidden'); t.classList.add('hidden'); e.classList.add('hidden'); m.innerHTML = '';
+    t.querySelector('tbody').innerHTML = '';
+
+    const { data, error } = await supabaseAnon.from('card_orders').select('*').order('order_date', { ascending: false });
+    if (error || !data?.length) { l.classList.add('hidden'); e.classList.remove('hidden'); return; }
+    allOrders = data;
+    filterOrders(); updateOrderStats();
+  }
+
+  function filterOrders() {
+    const s = ($('#searchOrders')?.value || '').toLowerCase();
+    const st = $('#statusFilterOrders')?.value || '';
+    const f = allOrders.filter(o => (o.order_ref.toLowerCase().includes(s) || (o.name||'').toLowerCase().includes(s) || (o.masked_number||'').includes(s)) && (!st || o.status === st));
+    renderOrders(f);
+  }
+
+  function renderOrders(orders) {
+    const [l, t, e, m] = [$('loadingOrders'), $('ordersTable'), $('emptyOrders'), $('mobileOrders')];
+    l.classList.add('hidden');
+    if (!orders.length) { e.classList.remove('hidden'); t.classList.add('hidden'); return; }
+    t.classList.remove('hidden'); e.classList.add('hidden');
+    const tbody = t.querySelector('tbody'); tbody.innerHTML = ''; m.innerHTML = '';
+
+    orders.forEach(o => {
+      const h = o.home || {}, sh = o.shipping || {};
+      const ha = h.street ? `${h.street}, ${h.city}` : 'N/A';
+      const sha = o.card_type === 'virtual' ? (sh.mode || 'Digital') : (sh.street ? `${sh.street}, ${sh.city}` : 'Same');
+      const statusKey = o.status.replace(/\s+/g, '');
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><strong>${o.order_ref}</strong></td><td>${o.name||'—'}</td><td>${o.masked_number||'•••• •••• •••• 0000'}</td><td>${o.card_type==='virtual'?'Virtual':'Physical'}</td><td>${ha}</td><td>${sha}</td><td>${new Date(o.order_date).toLocaleDateString()}</td>
+        <td><select onchange="updateOrderStatus('${o.order_ref}', this.value)" style="padding:4px 8px;border-radius:6px;border:1px solid #ccc;">
+          <option value="Order Created" ${o.status==='Order Created'?'selected':''}>Created</option>
+          <option value="Processing" ${o.status==='Processing'?'selected':''}>Processing</option>
+          <option value="Shipped" ${o.status==='Shipped'?'selected':''}>Shipped</option>
+          <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
+        </select></td>`;
+      tbody.appendChild(tr);
+
+      const card = document.createElement('div');
+      card.className = 'request-card';
+      card.innerHTML = `<div class="card-header"><strong>${o.order_ref}</strong><span class="badge ${statusKey}">${o.status}</span></div>
+        <div class="card-meta">${o.name} • ${new Date(o.order_date).toLocaleDateString()}</div>
+        <div class="card-body">Card: ${o.masked_number} | Type: ${o.card_type}</div>
+        <div style="margin-top:8px;"><select onchange="updateOrderStatus('${o.order_ref}', this.value)" style="width:100%;padding:6px;border-radius:6px;">
+          <option value="Order Created" ${o.status==='Order Created'?'selected':''}>Created</option>
+          <option value="Processing" ${o.status==='Processing'?'selected':''}>Processing</option>
+          <option value="Shipped" ${o.status==='Shipped'?'selected':''}>Shipped</option>
+          <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
+        </select></div>`;
+      m.appendChild(card);
+    });
+  }
+
+  async function updateOrderStatus(ref, status) {
+    const { error } = await supabaseAnon.from('card_orders').update({ status }).eq('order_ref', ref);
+    if (error) showToast('Update failed: ' + error.message, 'error');
+    else showToast('Order status updated!', 'success');
+  }
+
+  function updateOrderStats() {
+    const c = allOrders.reduce((a,o)=>(a[o.status]=(a[o.status]||0)+1,a), {});
+    const set = (id,v) => { const el=$(id); if(el) el.textContent=v; };
+    set('totalOrders', allOrders.length);
+    set('createdCount', c['Order Created']||0);
+    set('processingCount', c['Processing']||0);
+    set('shippedCount', c['Shipped']||0);
+    set('deliveredCount', c['Delivered']||0);
+  }
+
+  // === VERIFICATIONS ===
+  async function loadVerifications() {
+    const [l, t, e, m] = [$('loadingVerifs'), $('requestsTable'), $('emptyVerifs'), $('mobileCards')];
+    l.classList.remove('hidden'); t.classList.add('hidden'); e.classList.add('hidden'); m.innerHTML = '';
+    $('requestsBody').innerHTML = '';
+
+    const { data, error } = await supabaseAnon.from('verification_requests').select('*').order('created_at', { ascending: false });
+    if (error || !data?.length) { l.classList.add('hidden'); e.classList.remove('hidden'); return; }
+    allVerifs = data;
+    filterVerifs(); updateVerifStats();
+  }
+
+  function filterVerifs() {
+    const s = ($('#searchVerifs')?.value || '').toLowerCase();
+    const st = $('#statusFilterVerifs')?.value || '';
+    const f = allVerifs.filter(v => {
+      const ref = v.id ? `REF-${v.id.slice(0,8).toUpperCase()}` : '';
+      return (ref.includes(s) || (v.full_name||'').toLowerCase().includes(s) || (v.token||'').toLowerCase().includes(s)) && (!st || (v.status||'pending')===st);
+    });
+    renderVerifs(f);
+  }
+
+  function renderVerifs(verifs) {
+    const [l, t, e, m] = [$('loadingVerifs'), $('requestsTable'), $('emptyVerifs'), $('mobileCards')];
+    l.classList.add('hidden');
+    if (!verifs.length) { e.classList.remove('hidden'); t.classList.add('hidden'); return; }
+    t.classList.remove('hidden'); e.classList.add('hidden');
+    const tbody = $('requestsBody'); tbody.innerHTML = ''; m.innerHTML = '';
+
+    verifs.forEach(v => {
+      const ref = v.id ? `REF-${v.id.slice(0,8).toUpperCase()}` : 'N/A';
+      const date = new Date(v.created_at).toLocaleDateString();
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><strong>${ref}</strong></td><td>${v.full_name||'—'}<br><small>${v.user_id?.slice(0,12)}...</small></td><td>${date}</td>
+        <td><span class="badge ${v.status||'pending'}">${(v.status||'pending').toUpperCase()}</span></td>
+        <td class="actions">
+          <button class="btn btn-approve" ${v.status!=='pending'?'disabled':''} onclick="openReview('${v.id}', true)">Approve</button>
+          <button class="btn btn-reject" ${v.status!=='pending'?'disabled':''} onclick="openReview('${v.id}', false)">Reject</button>
+          <button class="btn btn-view" onclick="openReview('${v.id}')">View</button>
+        </td>`;
+      tbody.appendChild(tr);
+
+      const card = document.createElement('div');
+      card.className = 'request-card';
+      card.innerHTML = `<div class="card-header"><strong>${ref}</strong><span class="badge ${v.status||'pending'}">${(v.status||'pending').toUpperCase()}</span></div>
+        <div class="card-meta">${v.full_name||'—'} • ${date}</div>
+        <div class="card-body">ID: ${v.user_id?.slice(0,12)}...</div>
+        <div class="actions">
+          <button class="btn btn-approve" ${v.status!=='pending'?'disabled':''} onclick="openReview('${v.id}', true)">Approve</button>
+          <button class="btn btn-reject" ${v.status!=='pending'?'disabled':''} onclick="openReview('${v.id}', false)">Reject</button>
+          <button class="btn btn-view" onclick="openReview('${v.id}')">View</button>
+        </div>`;
+      m.appendChild(card);
+    });
+  }
+
+  function updateVerifStats() {
+    const c = allVerifs.reduce((a,v)=>{const s=v.status||'pending'; a[s]=(a[s]||0)+1; return a;},{});
+    const set = (id,v)=>{const el=$(id);if(el)el.textContent=v;};
+    set('totalVerifs',allVerifs.length); set('pendingCount',c['pending']||0);
+    set('approvedCount',c['approved']||0); set('rejectedCount',c['rejected']||0);
+  }
+
+  async function fetchFiles(uid) {
+    const files = [];
+    try {
+      const { data: folders } = await supabaseAnon.storage.from('verification-docs').list(uid, { limit: 100 });
+      if (!folders) return [];
+      for (const folder of folders) {
+        if (!folder.name || folder.name.startsWith('.')) continue;
+        const { data: fileList } = await supabaseAnon.storage.from('verification-docs').list(`${uid}/${folder.name}`, { limit: 100 });
+        if (!fileList) continue;
+        for (const file of fileList) {
+          if (file.name.startsWith('.')) continue;
+          const { data: { publicUrl } } = supabaseAnon.storage.from('verification-docs').getPublicUrl(`${uid}/${folder.name}/${file.name}`);
+          if (publicUrl) files.push({ name: file.name, url: publicUrl, folder: folder.name });
+        }
+      }
+    } catch (err) { console.error(err); }
+    return files;
+  }
+
+  window.openReview = async (id, auto = null) => {
+    currentRequest = id;
+    const { data, error } = await supabaseAnon.from('verification_requests').select('*').eq('id', id).single();
+    if (error || !data) { showToast('Load error', 'error'); return; }
+
+    const files = await fetchFiles(data.user_id);
+    const ref = id.slice(0,8).toUpperCase();
+
+    modalBody.innerHTML = `
+      <div class="section"><h3>User Info</h3><div class="grid">
+        <div class="info-item"><strong>Name</strong>${data.full_name||'—'}</div>
+        <div class="info-item"><strong>DOB</strong>${data.dob||'—'}</div>
+        <div class="info-item"><strong>Address</strong>${data.address||'—'}</div>
+        <div class="info-item"><strong>Token</strong>${data.token||'—'}</div>
+      </div></div>
+      ${data.business_name ? `<div class="section"><h3>Business</h3><div class="grid">
+        <div class="info-item"><strong>Name</strong>${data.business_name}</div>
+        <div class="info-item"><strong>Reg #</strong>${data.business_reg||'—'}</div>
+      </div></div>` : ''}
+      <div class="section"><h3>Documents (${files.length})</h3>
+        ${files.length ? `<div class="files-grid">${files.map(f=>`
+          <div class="file-card">
+            <div class="file-preview">${f.name.match(/\.(jpg|jpeg|png|gif|webp)$/i)?`<img src="${f.url}" alt="${f.name}">`:`<i class="fa fa-file-pdf"></i>`}</div>
+            <div class="file-info"><div><small>${f.folder}</small><br>${f.name}</div><a href="${f.url}" target="_blank">Open</a></div>
+          </div>`).join('')}</div>` : '<p class="empty">No files uploaded</p>'}
+      </div>
+      ${data.status==='pending' ? `<div style="margin-top:20px;display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-approve" id="approveBtn">Approve</button>
+        <button class="btn btn-reject" id="rejectBtn">Reject</button>
+      </div>` : `<div style="margin-top:20px;text-align:center;"><span class="badge ${data.status}">${data.status.toUpperCase()}</span></div>`}
+    `;
+
+    modalTitle.textContent = `REF-${ref} – Review Verification`;
+    modal.classList.add('show');
+
+    $('approveBtn')?.addEventListener('click', () => handleDecision('approved'));
+    $('rejectBtn')?.addEventListener('click', () => handleDecision('rejected'));
+
+    if (auto !== null) setTimeout(() => (auto ? $('approveBtn') : $('rejectBtn'))?.click(), 300);
+  };
+
+  async function handleDecision(st) {
+    $('approveBtn')?.setAttribute('disabled', true);
+    $('rejectBtn')?.setAttribute('disabled', true);
+    const { error } = await supabaseAnon.from('verification_requests').update({ status: st }).eq('id', currentRequest);
+    if (error) { showToast('Update failed: ' + error.message, 'error'); $('approveBtn')?.removeAttribute('disabled'); $('rejectBtn')?.removeAttribute('disabled'); return; }
+    showToast(`Verification ${st}!`, 'success');
+    modal.classList.remove('show');
+    loadVerifications();
+  }
+
+  // === USERS & NOTIFICATIONS ===
+  async function loadUsers() {
+    const loading = [$('loadingUsers'), $('loadingMobile')];
+    loading.forEach(el => el?.classList.remove('hidden'));
+    $('usersTable')?.classList.add('hidden');
+    $('emptyUsers')?.classList.add('hidden');
+    $('emptyMobile')?.classList.add('hidden');
+    $('usersBody').innerHTML = '';
+    $('mobileUsers').innerHTML = '';
+
+    const { data, error } = await supabaseAdmin.from('profiles').select('id, full_name, username, email, phone, address, avatar_url, created_at').order('created_at', { ascending: false });
+    if (error) { alert('Error: ' + error.message); return; }
+    allUsers = data || [];
+    renderUsers(allUsers);
+    $('totalUsers').textContent = allUsers.length;
+    loading.forEach(el => el?.classList.add('hidden'));
+  }
+
+  function renderUsers(users) {
+    const tbody = $('usersBody');
+    const mobile = $('mobileUsers');
+    const table = $('usersTable');
+    const emptyT = $('emptyUsers');
+    const emptyM = $('emptyMobile');
+
+    if (tbody) tbody.innerHTML = '';
+    if (mobile) mobile.innerHTML = '';
+
+    if (!users.length) { emptyT?.classList.remove('hidden'); emptyM?.classList.remove('hidden'); return; }
+    table?.classList.remove('hidden'); emptyT?.classList.add('hidden'); emptyM?.classList.add('hidden');
+
+    users.forEach(u => {
+      const avatar = u.avatar_url ? `<img src="${u.avatar_url}" class="avatar-sm" alt="">` : `<i class="fa fa-user-circle" style="font-size:28px;color:var(--muted);"></i>`;
+      const mobileAvatar = u.avatar_url ? `<img src="${u.avatar_url}" class="avatar" alt="">` : `<i class="fa fa-user-circle" style="font-size:48px;color:var(--muted);"></i>`;
+      const parts = parseAddress(u.address);
+      const short = parts.slice(0,2).join(', ') || '—';
+      const full = parts.length ? parts.join(', ') : '—';
+
+      const tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      tr.onclick = () => showUser(u.id);
+      tr.innerHTML = `<td>${avatar}</td><td><strong>${u.full_name||'—'}</strong></td><td>${u.email||'—'}</td><td>@${u.username||'—'}</td><td>${u.phone||'—'}</td><td title="${full}">${short.length>25?short.substring(0,25)+'...':short}</td>`;
+      tbody?.appendChild(tr);
+
+      const card = document.createElement('div');
+      card.className = 'user-card';
+      card.onclick = () => showUser(u.id);
+      card.innerHTML = `<div class="card-header">${mobileAvatar}<div class="card-info"><strong>${u.full_name||'—'}</strong><br><small>@${u.username||'—'}</small></div></div>
+        <div class="card-meta"><i class="fa fa-envelope"></i> ${u.email||'—'}</div>
+        <div class="card-meta"><i class="fa fa-phone"></i> ${u.phone||'—'}</div>
+        <div class="card-meta"><i class="fa fa-map-marker-alt"></i> ${full}</div>`;
+      mobile?.appendChild(card);
+    });
+  }
+
+  window.showUser = id => {
+    const user = allUsers.find(u => u.id === id);
+    if (!user) return;
+    const lines = parseAddress(user.address);
+    const join = user.created_at ? new Date(user.created_at).toLocaleDateString() : '—';
+
+    modalTitle.textContent = `${user.full_name || 'User'} Profile`;
+    modalBody.innerHTML = `
+      <div style="text-align:center;margin-bottom:20px;">
+        ${user.avatar_url ? `<img src="${user.avatar_url}" style="width:100px;height:100px;border-radius:50%;object-fit:cover;margin-bottom:12px;">` : `<i class="fa fa-user-circle" style="font-size:100px;color:#ccc;"></i>`}
+        <h3>${user.full_name || '—'}</h3>
+        <p style="color:var(--muted);">@${user.username || '—'}</p>
+      </div>
+      <div class="grid">
+        <div class="info-item"><strong>Email</strong>${user.email || '—'}</div>
+        <div class="info-item"><strong>Phone</strong>${user.phone || '—'}</div>
+        <div class="info-item"><strong>Address</strong><div style="white-space:pre-line;font-size:0.9em;">${lines.length ? lines.join('<br>') : '—'}</div></div>
+        <div class="info-item"><strong>User ID</strong><code style="font-size:0.75rem;word-break:break-all;">${user.id}</code></div>
+        <div class="info-item"><strong>Joined</strong>${join}</div>
+      </div>
+    `;
+    modal.classList.add('show');
+  };
+
+  async function sendNotification() {
+    const title = $('#msgTitle')?.value.trim();
+    const message = $('#msgText')?.value.trim();
+    const target = $('#targetInput')?.value.trim();
+    const status = $('sendStatus');
+
+    if (!title || !message || !target) {
+      status.innerHTML = '<div class="alert alert-info">All fields required</div>'; return;
+    }
+
+    status.innerHTML = '<div class="alert alert-info">Sending…</div>';
+    const user = allUsers.find(u => u.email === target || u.id === target);
+    if (!user) { status.innerHTML = '<div class="alert alert-danger">User not found</div>'; return; }
+
+    const { error } = await supabaseAdmin.from('notifications').insert({
+      title, message, type: 'info', read: false, user_id: user.id, created_at: new Date().toISOString()
+    });
+
+    if (error) { status.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`; }
+    else {
+      status.innerHTML = '<div class="alert alert-success">Sent!</div>';
+      $('#msgTitle').value = $('#msgText').value = $('#targetInput').value = '';
+      setTimeout(() => status.innerHTML = '', 3000);
+      loadNotifications();
+    }
+  }
+
+  async function loadNotifications() {
+    const container = $('notifications');
+    container.innerHTML = '<div class="alert alert-info">Loading…</div>';
+    const { data, error } = await supabaseAdmin.from('notifications')
+      .select('id, title, message, user_id, type, created_at')
+      .order('created_at', { ascending: false }).limit(30);
+
+    if (error || !data?.length) {
+      container.innerHTML = '<div class="alert alert-info">No notifications yet</div>'; return;
+    }
+
+    container.innerHTML = data.map(n => {
+      const date = formatTime(n.created_at);
+      const kind = n.user_id ? 'Private' : 'Public';
+      const cls = n.user_id ? 'alert-private' : 'alert-success';
+      const icon = n.type === 'success' ? 'fa-check-circle' : n.type === 'error' ? 'fa-exclamation-circle' : n.type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle';
+      return `<div class="alert ${cls}">
+        <div style="display:flex;justify-content:space-between;align-items:start;">
+          <div><i class="fa ${icon}" style="margin-right:6px;"></i>
+            <strong>${escapeHtml(n.title)}</strong>
+            ${n.message !== n.title ? `<br><small style="opacity:0.8;">${escapeHtml(n.message)}</small>` : ''}
+            <span class="badge badge-sm" style="margin-left:8px;">${kind}</span>
+          </div>
+          <small style="color:var(--muted);font-size:0.7rem;">${date}</small>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function subscribeRealtime() {
+    supabaseAnon.channel('rt-o').on('postgres_changes', { event: '*', schema: 'public', table: 'card_orders' }, p => {
+      const { eventType, new: r, old } = p;
+      if (eventType === 'INSERT') allOrders.unshift(r);
+      else if (eventType === 'UPDATE') { const i = allOrders.findIndex(o => o.order_ref === r.order_ref); if (i > -1) allOrders[i] = r; }
+      else if (eventType === 'DELETE') allOrders = allOrders.filter(o => o.order_ref !== old.order_ref);
+      if (!$('ordersTab').classList.contains('hidden')) { filterOrders(); updateOrderStats(); }
+    }).subscribe();
+
+    supabaseAnon.channel('rt-v').on('postgres_changes', { event: '*', schema: 'public', table: 'verification_requests' }, p => {
+      const { eventType, new: r, old } = p;
+      if (eventType === 'INSERT') allVerifs.unshift(r);
+      else if (eventType === 'UPDATE') { const i = allVerifs.findIndex(v => v.id === r.id); if (i > -1) allVerifs[i] = r; }
+      else if (eventType === 'DELETE') allVerifs = allVerifs.filter(v => v.id !== old.id);
+      if (!$('verificationsTab').classList.contains('hidden')) { filterVerifs(); updateVerifStats(); }
+    }).subscribe();
+  }
+
+  function parseAddress(address) {
+    if (!address) return ['—'];
+    let obj = {};
+    try { obj = typeof address === 'string' ? JSON.parse(address) : address; }
+    catch { return ['—']; }
+    return [obj.street, obj.city, obj.state || obj.region, obj.country, obj.zip_code || obj.zip].filter(Boolean);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = now - d;
+    const min = Math.floor(diff / 60000);
+    const hr = Math.floor(min / 60);
+    const day = Math.floor(hr / 24);
+    if (min < 1) return 'just now';
+    if (min < 60) return `${min} min ago`;
+    if (hr < 24) return `${hr}h ago`;
+    if (day < 7) return `${day}d ago`;
+    return d.toLocaleDateString();
+  }
+
+  // Expose globals
+  window.switchTab = switchTab;
+  window.loadOrders = loadOrders;
+  window.loadVerifications = loadVerifications;
+  window.loadUsers = loadUsers;
+  window.loadNotifications = loadNotifications;
+  window.updateOrderStatus = updateOrderStatus;
+  window.openReview = openReview;
+  window.sendNotification = sendNotification;
+</script>
+</body>
+</html>

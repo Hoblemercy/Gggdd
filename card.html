@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEF Card — Activate & Track</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    :root{
+      --accent: #5B21B6;
+      --accent-2: #0EA5A4;
+      --card-shadow: 0 10px 30px rgba(14,21,47,0.12);
+      --radius: 16px;
+      --text-light: #f3f7fb;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    *{box-sizing:border-box; margin:0; padding:0;}
+    body{
+      font-family: 'Source Sans Pro', sans-serif;
+      background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+      color: #1a1a2e;
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container { max-width: 1100px; width: 100%; margin: auto; }
+
+    .hidden { display: none !important; }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .hero h1 {
+      font-family: 'Merriweather', serif;
+      font-size: 2.6rem;
+      color: #1a1a2e;
+      margin-bottom: 12px;
+    }
+    .hero p {
+      font-size: 1.1rem;
+      color: #555;
+      max-width: 600px;
+      margin: 0 auto 20px;
+    }
+
+    /* ATM Activation Guide */
+    .activation-guide {
+      background: #f0fdf4; border: 1px solid #86efac; padding: 16px; border-radius: 12px;
+      margin: 20px 0; font-size: 0.95rem; color: #166534;
+    }
+    .activation-guide ol { margin-left: 20px; margin-top: 8px; }
+    .activation-guide li { margin: 6px 0; }
+
+    /* Card Preview */
+    .card-wrapper {
+      perspective: 1200px;
+      width: 380px;
+      height: 240px;
+      margin: 30px auto;
+    }
+    .credit-card {
+      width: 100%; height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+    .card-face {
+      position: absolute; inset: 0; border-radius: var(--radius);
+      padding: 22px; display: flex; flex-direction: column; justify-content: space-between;
+      backface-visibility: hidden; overflow: hidden;
+      box-shadow: var(--card-shadow);
+      color: var(--text-light);
+      font-family: 'Merriweather', serif;
+    }
+    .card-face::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(120deg, rgba(255,255,255,0.16), transparent 60%);
+      pointer-events: none; mix-blend-mode: overlay;
+    }
+    .card-front { z-index: 2; }
+    .card-back { transform: rotateY(180deg); }
+
+    /* Card Content */
+    .card-top { display: flex; justify-content: space-between; align-items: center; }
+    .nef-badge { display: flex; gap: 12px; align-items: center; }
+    .nef-mark {
+      width: 50px; height: 50px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+      display: grid; place-items: center; font-weight: 700; color: gold;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .nef-name { font-size: 22px; font-weight: 700; color: gold; }
+    .nef-sub { font-size: 11px; color: rgba(255,255,255,0.8); margin-top: -3px; }
+
+    .chip { width: 56px; height: 40px; border-radius: 6px; background: linear-gradient(135deg, #d0c3a1, #9b7f2d); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+
+    .card-number {
+      font-size: 20px; letter-spacing: 1.8px; margin: 16px 0;
+      text-shadow: 0 1px 0 rgba(0,0,0,0.4); font-family: monospace;
+    }
+    .card-meta { display: flex; justify-content: space-between; font-size: 13px; }
+    .label { font-size: 10px; opacity: 0.8; }
+    .value { margin-top: 4px; font-weight: 700; color: gold; font-size: 14px; }
+
+    /* Back Card */
+    .mag-strip { height: 48px; background: #000; border-radius: 4px; margin-bottom: 12px; }
+    .cvv-area { display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
+    .cvv-box { background: white; color: #111; padding: 6px 12px; border-radius: 4px; font-weight: 700; }
+
+    /* Themes */
+    .theme-blue .card-front, .theme-blue .card-back { background: radial-gradient(circle at 10% 10%, #0e3a6f 0%, #06203b 60%); }
+    .theme-gold .card-front, .theme-gold .card-back { background: linear-gradient(135deg, #f8e7b2 10%, #b78e1a 70%); color: #111; }
+    .theme-rose .card-front, .theme-rose .card-back { background: linear-gradient(135deg, #7b0033 0%, #ff6f9a 70%); }
+    .theme-galaxy .card-front, .theme-rose .card-back { background: radial-gradient(circle at 20% 10%, #1a0033 0%, #2a0a9c 30%, #04011d 80%); }
+
+    /* Card Type Styling */
+    .card-type {
+      display: flex; gap: 16px; margin: 16px 0;
+    }
+    .type-option {
+      flex: 1; padding: 18px; background: #f8f9fa; border-radius: 14px;
+      text-align: center; cursor: pointer; transition: all 0.3s ease;
+      border: 2px solid transparent; position: relative; overflow: hidden;
+    }
+    .type-option::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: var(--accent); transform: scaleX(0); transition: transform 0.3s;
+    }
+    .type-option.active {
+      border-color: var(--accent); background: #f3e8ff;
+      box-shadow: 0 8px 20px rgba(91,33,182,0.15);
+    }
+    .type-option.active::before { transform: scaleX(1); }
+    .type-option i { font-size: 1.8rem; margin-bottom: 8px; color: var(--accent); }
+    .type-option strong { display: block; font-size: 1.1rem; margin: 6px 0; }
+    .type-option small { color: #6b7280; font-size: 0.85rem; }
+
+    /* Activate Button */
+    .activate-btn {
+      background: var(--accent); color: white; border: none; padding: 14px 32px;
+      font-size: 1.1rem; font-weight: 600; border-radius: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 20px;
+      box-shadow: 0 8px 20px rgba(91,33,182,0.3); transition: all 0.3s;
+    }
+    .activate-btn:hover { transform: translateY(-3px); }
+
+    /* Features with Icons */
+    .features {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 30px 0;
+    }
+    .feature {
+      background: white; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      display: flex; align-items: center; gap: 12px; font-weight: 600;
+    }
+    .feature i { font-size: 1.6rem; color: var(--accent); }
+
+    /* Warning Box */
+    .warning-box {
+      background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 14px;
+      border-radius: 12px; font-size: 0.95rem; margin: 20px 0; display: flex; gap: 10px;
+    }
+    .warning-box i { color: var(--warning); font-size: 1.3rem; }
+
+    /* Shipping & Tracking */
+    .track-panel {
+      background: white; padding: 18px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+      margin: 20px 0; text-align: center; cursor: pointer;
+    }
+    .track-panel .small-muted { color: #6b7280; font-size: 0.9rem; }
+
+    /* Small Slideshow */
+    .slideshow {
+      width: 300px; height: 100px; overflow: hidden; border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08); margin: 30px auto;
+    }
+    .slides {
+      display: flex; width: 400%; animation: slide 12s infinite;
+    }
+    .slide {
+      width: 25%; height: 100px; background: #fff; display: flex;
+      align-items: center; justify-content: center; font-weight: 600; color: #444;
+      font-size: 1rem; border-right: 1px solid #eee;
+    }
+    .slide img{
+      height:90px;
+      width:30%;
+    }
+    @keyframes slide {
+      0%, 22% { transform: translateX(0); }
+      25%, 47% { transform: translateX(-25%); }
+      50%, 72% { transform: translateX(-50%); }
+      75%, 97% { transform: translateX(-75%); }
+      100% { transform: translateX(0); }
+    }
+
+    /* Activation Flow Panels */
+    .activation-panel {
+      background: white; padding: 28px; border-radius: 16px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.08); margin-top: 30px;
+      max-width: 500px; margin-left: auto; margin-right: auto;
+    }
+    .step-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+    }
+    .step-title {
+      font-size: 1.3rem; font-weight: 700; color: #1a1a2e;
+    }
+    .step-counter {
+      background: #f1f5f9; color: #6b7280; padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; color: #333; }
+    input, select {
+      width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px;
+    }
+ 
+    .actions {
+      display: flex; gap: 12px; margin-top: 20px;
+    }
+    .btn {
+      flex: 1; padding: 12px; border-radius: 10px; font-weight: 600;
+      cursor: pointer; border: none; display: flex; align-items: center;
+      justify-content: center; gap: 8px;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-secondary { background: #f1f5f9; color: #333; border: 1px solid #ddd; }
+
+    .preview-card {
+      width: 340px; height: 210px; margin: 20px auto;
+      perspective: 1000px;
+    }
+    .flip-btn, .toggle-num {
+      background: #f1f5f9; color: #333; padding: 8px 16px; border-radius: 8px;
+      font-size: 0.9rem; margin: 6px 4px; display: inline-flex; gap: 6px;
+      align-items: center; cursor: pointer; border: 1px solid #ddd;
+    }
+
+    .back-to-dash {
+      position: fixed; top: 20px; left: 20px; background: white; padding: 10px;
+      border-radius: 50%; box-shadow: 0 4px 12px rgba(0,0,0,0.1); cursor: pointer; z-index: 100;
+      font-size: 1.3rem; color: var(--accent);
+    }
+
+    .token-help {
+      font-size: 0.9rem; color: #6b7280; margin-top: 8px; text-align: center;
+    }
+
+    .summary-item {
+      display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #ddd;
+    }
+    .summary-item:last-child { border-bottom: none; }
+
+    .download-review-btn {
+      background: #10b981; color: white; padding: 10px 20px; border-radius: 10px;
+      font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 16px; cursor: pointer; font-size: 0.95rem;
+    }
+
+    @media (max-width: 768px) {
+      .card-wrapper, .preview-card { width: 300px; height: 190px; }
+      .hero h1 { font-size: 2.2rem; }
+      .activation-panel { padding: 20px; }
+      .slideshow { width: 260px; height: 80px; }
+      .slide { font-size: 0.9rem; }
+      .features { grid-template-columns: 1fr; }
+      .type-option { padding: 14px; }
+      .type-option i { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Back to Dashboard -->
+    <a class="back-to-dash" href="dashboard.html">
+      <i class="fa-solid fa-house"></i>
+    </a>
+
+    <!-- HERO: Initial View -->
+    <section class="hero" id="heroSection">
+      <h1>NEF Premium Card</h1>
+      <p>Global payments, zero fees, elite rewards — your financial freedom starts here.</p>
+
+      <!-- ATM Activation Guide -->
+      <div class="activation-guide">
+        <strong>How to Activate at ATM:</strong>
+        <ol>
+          <li>Insert your NEF card into any ATM</li>
+          <li>Enter <strong>Reference Number</strong> and <strong>Token</strong></li>
+          <li>Set your new 4-digit PIN</li>
+          <li>Complete first transaction (e.g. balance check)</li>
+          <li>If issues: Contact support or visit any NEF agency</li>
+        </ol>
+        <p style="margin-top:8px;"><strong>Go to Dashboard</strong> to change limits after activation.</p>
+      </div>
+
+      <div class="card-wrapper">
+        <div id="mainCard" class="credit-card theme-blue">
+          <div class="card-face card-front">
+            <div class="card-top">
+              <div class="nef-badge">
+                <div class="nef-mark">NE</div>
+                <div>
+                  <div class="nef-name">NEF</div>
+                  <div class="nef-sub">National Empower Fund</div>
+                </div>
+              </div>
+              <div class="chip"></div>
+            </div>
+            <div id="mainNumber" class="card-number">••••••••••••6789</div>
+            <div class="card-meta">
+              <div><div class="label">VALID THRU</div><div class="value">12/28</div></div>
+              <div><div class="label">HOLDER</div><div id="mainName" class="value">YOUR NAME</div></div>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <div class="mag-strip"></div>
+            <div class="cvv-area">
+              <span style="color:rgba(255,255,255,0.8);font-size:12px;">CVV</span>
+              <div class="cvv-box">123</div>
+            </div>
+            <div style="color:rgba(255,255,255,0.7);font-size:11px;margin-top:12px;">
+              For support: +234 800 000 000
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features with Icons -->
+      <div class="features">
+        <div class="feature"><i class="fa-solid fa-shield-halved"></i> Secure Payment — Bank-grade encryption</div>
+        <div class="feature"><i class="fa-solid fa-bolt"></i> Fast & Stress-Free — Instant global transfers</div>
+        <div class="feature"><i class="fa-solid fa-earth-africa"></i> Global Access — Use in 190+ countries</div>
+      </div>
+
+      <!-- Shipping & Tracking -->
+      <div class="track-panel" id="trackPanel">
+        <strong>Shipping & Tracking</strong>
+        <div class="small-muted">No order shipped yet. Activate to begin.</div>
+      </div>
+
+      <!-- Small Slideshow -->
+      <div class="slideshow">
+        <div class="slides">
+          <div class="slide"><img src="./IMG_1479.png" alt="Amazon"></div>
+          <div class="slide"><img src="./IMG_1478.png" alt="NetFlix"></div>
+          <div class="slide"><img src="./IMG_1477.jpeg" alt="shop global"></div>
+          <div class="slide"><img src="./IMG_1476.jpeg" alt="secure pay"></div>
+          <div class="slide"><img src="./IMG_1475.jpeg" alt="Elite travel"></div>
+          <div class="slide"><img src="./IMG_1474.png" alt="payswift"></div>
+        </div>
+      </div>
+
+      <button class="activate-btn" id="activateBtn">
+        <i class="fa-solid fa-sparkles"></i> Activate Now
+      </button>
+    </section>
+
+    <!-- DESIGN PANEL: After Activate -->
+    <div class="activation-panel hidden" id="designPanel">
+      <div class="step-header">
+        <div class="step-title">Design Your Card</div>
+        <div class="step-counter">Step 1 of 6</div>
+      </div>
+
+      <div class="form-group">
+        <label>Cardholder Name</label>
+        <input type="text" id="nameInput" placeholder="e.g. Alicia hayven" value="Alicia hayven">
+      </div>
+
+      <div class="form-group">
+        <label>Card Number</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <div id="previewNumber" style="flex:1; font-family:monospace; font-size:18px; letter-spacing:1.8px;">••••••••••••6789</div>
+          <button class="toggle-num" id="toggleNumBtn"><i class="fa-solid fa-eye"></i> Show</button>
+        </div>
+        <button class="btn btn-secondary" id="randomizeBtn" style="margin-top:8px;">
+          <i class="fa-solid fa-dice"></i> Generate Random
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label>Choose Theme</label>
+        <div class="swatches">
+          <div class="swatch active" data-theme="blue" style="background: radial-gradient(circle at 10% 10%, #0e3a6f 0%, #06203b 60%);"></div>
+          <div class="swatch" data-theme="gold" style="background: linear-gradient(135deg, #f8e7b2 10%, #b78e1a 70%);"></div>
+          <div class="swatch" data-theme="rose" style="background: linear-gradient(135deg, #7b0033 0%, #ff6f9a 70%);"></div>
+          <div class="swatch" data-theme="galaxy" style="background: radial-gradient(circle at 20% 10%, #1a0033 0%, #2a0a9c 30%, #04011d 80%);"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Card Type</label>
+        <div class="card-type">
+          <div class="type-option active" data-type="virtual">
+            <i class="fa-solid fa-mobile-screen"></i>
+            <strong>Virtual</strong>
+            <small>Instant online use</small>
+          </div>
+          <div class="type-option" data-type="physical">
+            <i class="fa-solid fa-credit-card"></i>
+            <strong>Physical</strong>
+            <small>Shipped in 5 days</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Preview -->
+      <div style="text-align:center;">
+        <div class="preview-card">
+          <div id="previewCard" class="credit-card theme-blue">
+            <div class="card-face card-front">
+              <div class="card-top">
+                <div class="nef-badge">
+                  <div class="nef-mark">NE</div>
+                  <div>
+                    <div class="nef-name">NEF</div>
+                    <div class="nef-sub">National Empower Fund</div>
+                  </div>
+                </div>
+                <div class="chip"></div>
+              </div>
+              <div id="previewNum" class="card-number">••••••••••••6789</div>
+              <div class="card-meta">
+                <div><div class="label">VALID THRU</div><div class="value">12/28</div></div>
+                <div><div class="label">HOLDER</div><div id="previewName" class="value">Alicia hayven</div></div>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="mag-strip"></div>
+              <div class="cvv-area">
+                <span style="color:rgba(255,255,255,0.8);font-size:12px;">CVV</span>
+                <div class="cvv-box">123</div>
+              </div>
+              <div style="color:rgba(255,255,255,0.7);font-size:11px;margin-top:12px;">
+                For support: +234 800 000 000
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="flip-btn" id="flipPreviewBtn">
+          <i class="fa-solid fa-rotate"></i> Flip to Back
+        </button>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="toVerifyBtn">
+          <i class="fa-solid fa-arrow-right"></i> Continue to Activation
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 1: Verify Identity -->
+    <div class="activation-panel hidden" id="verifyPanel">
+      <div class="step-header">
+        <div class="step-title">Verify Your Identity</div>
+        <div class="step-counter">Step 2 of 6</div>
+      </div>
+      <p class="small-muted" style="margin-bottom:16px; color:#6b7280;">Please re-enter your details for security.</p>
+
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="verifyName" placeholder="As on ID">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="verifyEmail" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="verifyPhone" placeholder="+1 7373 723 0375">
+      </div>
+      <div class="form-group">
+        <label>Country</label>
+        <select id="verifyCountry">
+          <option value="">Select Country</option>
+          <option value="NG" selected>United state</option>
+          <option value="US">United kingdom</option>
+          <option value="GB">Canada</option>
+          <option value="GH">Jamaica</option>
+          <option value="KE">Australia</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="backToDesign">Back</button>
+        <button class="btn btn-primary" id="toAddressDetails">Continue</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Address Details -->
+    <div class="activation-panel hidden" id="addressPanel">
+      <div class="step-header">
+        <div class="step-title">Shipping Addresses</div>
+        <div class="step-counter">Step 3 of 6</div>
+      </div>
+
+      <div class="form-group">
+        <label>Home Address (Street, City, State, Postal)</label>
+        <input type="text" id="homeStreet" placeholder="12 oak park, Victoria Island">
+        <input type="text" id="homeCity" placeholder="los angeles" style="margin-top:8px;">
+        <input type="text" id="homeState" placeholder="California" style="margin-top:8px;">
+        <input type="text" id="homePostal" placeholder="20215" style="margin-top:8px;">
+      </div>
+
+      <div class="form-group">
+        <label>Alternative Shipping Address</label>
+        <input type="text" id="altStreet" placeholder="Leave blank if same">
+        <input type="text" id="altCity" placeholder="" style="margin-top:8px;">
+        <input type="text" id="altState" placeholder="" style="margin-top:8px;">
+        <input type="text" id="altPostal" placeholder="" style="margin-top:8px;">
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="sameAddress">
+        <label for="sameAddress">Use Home Address for shipping</label>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="backToVerify">Back</button>
+        <button class="btn btn-primary" id="toCardDetails">Continue</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Card Details (Auto-filled) -->
+    <div class="activation-panel hidden" id="cardDetailsPanel">
+      <div class="step-header">
+        <div class="step-title">Your Card Details</div>
+        <div class="step-counter">Step 4 of 6</div>
+      </div>
+
+      <div style="text-align:center; margin:20px 0;">
+        <div class="preview-card">
+          <div id="cardDetailsPreview" class="credit-card theme-blue"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="backToAddress">Back</button>
+        <button class="btn btn-primary" id="toPreview">Preview & Confirm</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Preview & Edit -->
+    <div class="activation-panel hidden" id="previewPanel">
+      <div class="step-header">
+        <div class="step-title">Review Your Information</div>
+        <div class="step-counter">Step 5 of 6</div>
+      </div>
+
+      <div id="summaryBox" style="background:#f9fafb; padding:16px; border-radius:12px; margin:16px 0;"></div>
+
+      <div style="text-align:center;">
+        <button class="download-review-btn" id="downloadReviewBtn">
+          <i class="fa-solid fa-download"></i> Download Review
+        </button>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="editDetails">Edit</button>
+        <button class="btn btn-primary" id="toToken">Proceed to Token</button>
+      </div>
+    </div>
+
+    <!-- STEP 5: Token Activation -->
+    <div class="activation-panel hidden" id="tokenPanel">
+      <div class="step-header">
+        <div class="step-title">Enter Activation Token</div>
+        <div class="step-counter">Step 6 of 6</div>
+      </div>
+
+      <p style="margin-bottom:16px; color:#6b7280;">
+        Your card will not function until activated with a valid token.
+      </p>
+
+      <div class="form-group">
+        <label>Token</label>
+        <input type="text" id="tokenInput" placeholder="Enter token" style="text-align:center; font-size:1.2rem; letter-spacing:2px;">
+      </div>
+
+      <div class="token-help">
+        <strong>Don't have a token yet?</strong><br>
+        Contact support or visit any <strong>NEF agency</strong> to purchase a token.
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="backToPreview">Back</button>
+        <button class="btn btn-primary" id="submitToken">
+          <i class="fa-solid fa-check"></i> Activate Card
+        </button>
+      </div>
+    </div>
+
+    <!-- Final Success -->
+    <div class="activation-panel hidden" id="successPanel" style="text-align:center;">
+      <div style="font-size:48px; color:var(--success); margin:20px 0;">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h3>Congratulations!</h3>
+      <p>Your card has been <strong>successfully ordered</strong>.</p>
+      <p><strong>When the card arrives:</strong> Open it and activate at any ATM using your token and reference number.</p>
+      <div style="margin:20px 0;">
+        <button class="btn btn-primary" id="downloadFinal">
+          <i class="fa-solid fa-download"></i> Download Card
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<!-- FIXED: Use @2 (latest) instead of specific version -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  // Your full debug script (same as before)
+  function waitForSupabase(callback) {
+    console.log('Waiting for Supabase to load...');
+    if (window.supabase) {
+      console.log('Supabase loaded immediately!');
+      callback(window.supabase);
+    } else {
+      const interval = setInterval(() => {
+        if (window.supabase) {
+          clearInterval(interval);
+          console.log('Supabase loaded after delay!');
+          callback(window.supabase);
+        }
+      }, 50);
+    }
+  }
+
+  waitForSupabase(function (supabase) {
+    console.log('Supabase READY! Starting app...');
+    // ... rest of your full app code he
+
+    const client = supabase.createClient(
+      "https://zccetwodydozjujbskwk.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIzNzAyMTUsImV4cCI6MjA3Nzk0NjIxNX0.AaPLKevLPsMXi2JkfQ8mvN2Q9Q6--zIImCGJO3huef0"
+    );
+
+    window.supabaseClient = client;
+
+    // === Test Supabase ===
+    async function testSupabase() {
+      const { data, error } = await client.from("card_orders").select("*");
+      console.log("Supabase test:", { data, error });
+    }
+    testSupabase();
+
+    const VALID_TOKEN = 'NEF9627NPR848';
+
+    // === DOM Elements ===
+    const heroSection = document.getElementById('heroSection');
+    const designPanel = document.getElementById('designPanel');
+    const verifyPanel = document.getElementById('verifyPanel');
+    const addressPanel = document.getElementById('addressPanel');
+    const cardDetailsPanel = document.getElementById('cardDetailsPanel');
+    const previewPanel = document.getElementById('previewPanel');
+    const tokenPanel = document.getElementById('tokenPanel');
+    const successPanel = document.getElementById('successPanel');
+    const trackPanel = document.getElementById('trackPanel');
+
+    const activateBtn = document.getElementById('activateBtn');
+    const toVerifyBtn = document.getElementById('toVerifyBtn');
+    const toAddressDetails = document.getElementById('toAddressDetails');
+    const toCardDetails = document.getElementById('toCardDetails');
+    const toPreview = document.getElementById('toPreview');
+    const toToken = document.getElementById('toToken');
+    const submitToken = document.getElementById('submitToken');
+    const downloadFinal = document.getElementById('downloadFinal');
+    const downloadReviewBtn = document.getElementById('downloadReviewBtn');
+
+    const backToDesign = document.getElementById('backToDesign');
+    const backToVerify = document.getElementById('backToVerify');
+    const backToAddress = document.getElementById('backToAddress');
+    const backToPreview = document.getElementById('backToPreview');
+    const editDetails = document.getElementById('editDetails');
+
+    const nameInput = document.getElementById('nameInput');
+    const randomizeBtn = document.getElementById('randomizeBtn');
+    const toggleNumBtn = document.getElementById('toggleNumBtn');
+    const swatches = document.querySelectorAll('.swatch');
+    const typeOptions = document.querySelectorAll('.type-option');
+    const flipPreviewBtn = document.getElementById('flipPreviewBtn');
+    const sameAddress = document.getElementById('sameAddress');
+
+    const previewCard = document.getElementById('previewCard');
+    const previewName = document.getElementById('previewName');
+    const previewNum = document.getElementById('previewNum');
+    const mainNumber = document.getElementById('mainNumber');
+    const mainName = document.getElementById('mainName');
+    const cardDetailsPreview = document.getElementById('cardDetailsPreview');
+    const summaryBox = document.getElementById('summaryBox');
+
+    // === Debug: Check critical elements ===
+    console.log('DOM Elements Check:', {
+      activateBtn: !!activateBtn,
+      designPanel: !!designPanel,
+      randomizeBtn: !!randomizeBtn,
+      heroSection: !!heroSection
+    });
+
+    // === State ===
+    let state = {
+      name: '',
+      fullNumber: '',
+      maskedNumber: '',
+      theme: 'blue',
+      type: 'virtual',
+      isHidden: true,
+      isFlipped: false,
+      verify: {},
+      home: {},
+      alt: {},
+      orderRef: ''
+    };
+
+    // === Panel Navigation ===
+    function showPanel(panel) {
+      console.log('showPanel called:', panel?.id);
+      [heroSection, designPanel, verifyPanel, addressPanel, cardDetailsPanel, previewPanel, tokenPanel, successPanel]
+        .forEach(p => p?.classList.add('hidden'));
+      panel?.classList.remove('hidden');
+    }
+
+    // === Generate Order Ref ===
+    function generateOrderRef() {
+      const now = new Date();
+      state.orderRef = 'NEF' + now.getTime().toString().slice(-8);
+      return state.orderRef;
+    }
+
+    // === Save Order ===
+    async function saveOrderToDB() {
+      const { data: { user } } = await client.auth.getUser();
+      if (!user) { alert("You must be logged in"); return; }
+
+      const order = {
+        user_id: user.id,
+        order_ref: state.orderRef,
+        name: state.name,
+        masked_number: state.maskedNumber,
+        card_type: state.type,
+        theme: state.theme,
+        home: state.home,
+        shipping: state.type === "virtual" ? { mode: "Digital Delivery" } : state.alt,
+        status: "Order Created",
+        order_date: new Date().toISOString()
+      };
+
+      const { data, error } = await client
+  .from("card_orders")
+  .insert(order)
+  .select(); // This returns the inserted row
+      if (error) {
+        console.error("Save error:", error);
+        alert("Failed to save order");
+        return;
+      }
+      console.log("Order saved:", data);
+      localStorage.setItem("latest_order_ref", state.orderRef);
+    }
+
+   async function updateTracking() {
+  const ref = localStorage.getItem("latest_order_ref");
+  if (!ref || !trackPanel) return;
+  
+  const { data: order, error } = await client
+    .from("card_orders")
+    .select("order_ref, order_date, status, shipping, masked_number")
+    .eq("order_ref", ref)
+    .single();
+  
+  if (error || !order) {
+    console.error("Tracking fetch error:", error);
+    return;
+  }
+  
+  const masked = order.masked_number || '••••••••••••1234';
+  
+  trackPanel.innerHTML = `
+    <strong>${order.status}</strong>
+    <div class="small-muted">Ref: ${order.order_ref} • ${new Date(order.order_date).toLocaleString()}</div>
+    <div style="margin-top:8px;">Card ${masked}</div>
+    <div style="margin-top:8px;">Truck ${order.shipping?.mode || 'Processing'}</div>
+    <button onclick="window.location.href='track.html?ref=${ref}'" class="btn btn-primary" style="margin-top:12px;">
+      Search Track Order
+    </button>
+  `;
+  trackPanel.style.cursor = 'pointer';
+}
+    // === Fill Summary ===
+    function fillSummary() {
+      if (!summaryBox) return;
+      summaryBox.innerHTML = `
+        <div class="summary-item"><strong>Name</strong><span>${state.name}</span></div>
+        <div class="summary-item"><strong>Card Number</strong><span>${state.maskedNumber}</span></div>
+        <div class="summary-item"><strong>Theme</strong><span>${state.theme}</span></div>
+        <div class="summary-item"><strong>Type</strong><span>${state.type === 'virtual' ? 'Virtual' : 'Physical'}</span></div>
+        <div class="summary-item"><strong>Home Address</strong><span>${state.home.street}, ${state.home.city}, ${state.home.state} ${state.home.postal}</span></div>
+        <div class="summary-item"><strong>Shipping Address</strong><span>${state.alt.street}, ${state.alt.city}, ${state.alt.state} ${state.alt.postal}</span></div>
+      `;
+    }
+
+    // === ACTIVATE BUTTON - WITH DEBUG LOGS ===
+    if (activateBtn) {
+      console.log('activateBtn found. Attaching click handler...');
+      activateBtn.addEventListener('click', () => {
+        console.log('ACTIVATE BUTTON CLICKED!');
+        showPanel(designPanel);
+        if (randomizeBtn) {
+          console.log('Triggering randomizeBtn...');
+          randomizeBtn.click();
+        }
+      });
+    } else {
+      console.error('ERROR: activateBtn NOT FOUND! Check HTML ID.');
+    }
+
+    // === Other Buttons ===
+    if (toVerifyBtn) toVerifyBtn.addEventListener('click', () => {
+      state.name = nameInput.value.toUpperCase().trim() || 'YOUR NAME';
+      previewName.textContent = state.name;
+      mainName.textContent = state.name;
+      showPanel(verifyPanel);
+    });
+
+    if (toAddressDetails) toAddressDetails.addEventListener('click', () => {
+      const vName = document.getElementById('verifyName')?.value.trim();
+      const vEmail = document.getElementById('verifyEmail')?.value.trim();
+      const vPhone = document.getElementById('verifyPhone')?.value.trim();
+      const vCountry = document.getElementById('verifyCountry')?.value;
+
+      if (!vName || !vEmail || !vPhone || !vCountry) { alert('Fill all fields'); return; }
+
+      state.verify = { name: vName, email: vEmail, phone: vPhone, country: vCountry };
+      showPanel(addressPanel);
+    });
+
+    if (sameAddress) sameAddress.addEventListener('change', () => {
+      if (sameAddress.checked) {
+        ['Street', 'City', 'State', 'Postal'].forEach(s => {
+          const home = document.getElementById('home' + s)?.value;
+          const alt = document.getElementById('alt' + s);
+          if (home && alt) alt.value = home;
+        });
+      }
+    });
+
+    if (toCardDetails) toCardDetails.addEventListener('click', () => {
+      const fields = ['Street', 'City', 'State', 'Postal'].map(s => document.getElementById('home' + s)?.value.trim());
+      if (fields.some(f => !f)) { alert('Complete Home Address'); return; }
+
+      state.home = { street: fields[0], city: fields[1], state: fields[2], postal: fields[3] };
+      state.alt = {
+        street: document.getElementById('altStreet')?.value.trim() || fields[0],
+        city: document.getElementById('altCity')?.value.trim() || fields[1],
+        state: document.getElementById('altState')?.value.trim() || fields[2],
+        postal: document.getElementById('altPostal')?.value.trim() || fields[3]
+      };
+
+      if (cardDetailsPreview && previewCard) {
+        cardDetailsPreview.innerHTML = previewCard.innerHTML;
+        cardDetailsPreview.className = previewCard.className;
+      }
+      showPanel(cardDetailsPanel);
+    });
+
+    if (toPreview) toPreview.addEventListener('click', () => {
+      fillSummary();
+      showPanel(previewPanel);
+    });
+
+    if (toToken) toToken.addEventListener('click', () => showPanel(tokenPanel));
+
+    if (submitToken) submitToken.addEventListener('click', async () => {
+      const token = document.getElementById('tokenInput')?.value.trim().toUpperCase();
+      if (token !== VALID_TOKEN) { alert("Invalid token"); return; }
+
+      generateOrderRef();
+      await saveOrderToDB();
+      updateTracking();
+      fillSummary();
+      showPanel(successPanel);
+    });
+
+    // === Card Logic ===
+    if (randomizeBtn) {
+      console.log('Attaching randomizeBtn...');
+      randomizeBtn.addEventListener('click', () => {
+        console.log('RANDOMIZE CLICKED');
+        state.fullNumber = Array.from({ length: 16 }, () => Math.floor(Math.random() * 10)).join('');
+        state.maskedNumber = '••••••••••••' + state.fullNumber.slice(-4);
+        updateCardNumbers();
+      });
+    }
+
+    if (toggleNumBtn) toggleNumBtn.addEventListener('click', () => {
+      state.isHidden = !state.isHidden;
+      updateCardNumbers();
+      toggleNumBtn.innerHTML = state.isHidden ? 'Eye Show' : 'Eye Slash Hide';
+    });
+
+    function updateCardNumbers() {
+      const display = state.isHidden ? state.maskedNumber : state.fullNumber;
+      if (previewNum) previewNum.textContent = display;
+      if (mainNumber) mainNumber.textContent = state.maskedNumber;
+      const previewNumber = document.getElementById('previewNumber');
+      if (previewNumber) previewNumber.textContent = display;
+    }
+
+    if (nameInput) nameInput.addEventListener('input', () => {
+      const val = nameInput.value.toUpperCase().replace(/[^A-Z\s]/g, '');
+      nameInput.value = val;
+      state.name = val || 'YOUR NAME';
+      if (previewName) previewName.textContent = state.name;
+      if (mainName) mainName.textContent = state.name;
+    });
+
+    swatches.forEach(s => s.addEventListener('click', () => {
+      swatches.forEach(sw => sw.classList.remove('active'));
+      s.classList.add('active');
+      state.theme = s.dataset.theme;
+      if (previewCard) previewCard.className = `credit-card theme-${state.theme}`;
+    }));
+
+    typeOptions.forEach(opt => opt.addEventListener('click', () => {
+      typeOptions.forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+      state.type = opt.dataset.type;
+    }));
+
+    if (flipPreviewBtn) flipPreviewBtn.addEventListener('click', () => {
+      state.isFlipped = !state.isFlipped;
+      if (previewCard) previewCard.style.transform = state.isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+    });
+
+    // === Tilt Effect ===
+    document.querySelectorAll('.card-wrapper, .preview-card').forEach(wrapper => {
+      wrapper.addEventListener('mousemove', e => {
+        const rect = wrapper.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        const rotY = (x - 0.5) * 20;
+        const rotX = (y - 0.5) * -16;
+        const card = wrapper.querySelector('.credit-card');
+        if (card) card.style.transform = `rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+      });
+      wrapper.addEventListener('mouseleave', () => {
+        const card = wrapper.querySelector('.credit-card');
+        if (card) card.style.transform = state.isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg) rotateX(0deg)';
+      });
+    });
+
+    // === Back Buttons ===
+    if (backToDesign) backToDesign.addEventListener('click', () => showPanel(designPanel));
+    if (backToVerify) backToVerify.addEventListener('click', () => showPanel(verifyPanel));
+    if (backToAddress) backToAddress.addEventListener('click', () => showPanel(addressPanel));
+    if (backToPreview) backToPreview.addEventListener('click', () => showPanel(previewPanel));
+    if (editDetails) editDetails.addEventListener('click', () => showPanel(addressPanel));
+
+    // === Initialize ===
+    console.log('Initialization complete. Triggering randomize...');
+    randomizeBtn?.click();
+    toggleNumBtn?.click();
+    updateTracking();
+  });
+</script>
+</body>
+</html>

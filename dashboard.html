@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — NEF Bank</title>
+  
+  <!-- Google Fonts: Inter (used in your design) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+  
+  <!-- Feather Icons (v4) -->
+  <script src="https://unpkg.com/feather-icons"></script>
+  
+  <!-- SUPABASE JS CLIENT (REQUIRED FOR DASHBOARD) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- Optional: Preload critical assets -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  
+  <!-- Your custom styles (adjust path if needed) -->
+  <link rel="stylesheet" href="css/dashboard.css">
+  
+  <!-- Optional: Favicon -->
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <style>
+    :root{
+      --accent: #5B21B6;
+      --accent-2: #0EA5A4;
+      --glass-bg: rgba(255,255,255,0.18);
+      --glass-border: rgba(255,255,255,0.25);
+      --muted: rgba(0,0,0,0.55);
+      --card-shadow: 0 10px 30px rgba(14,21,47,0.12);
+      --glass-blur: 8px;
+      --radius: 12px;
+      --sidebar-width: 68px;
+      --sidebar-expanded: 230px;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:'Source Sans Pro',sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% 10%,rgba(91,33,182,0.12),transparent 8%),
+        radial-gradient(1000px 500px at 90% 90%,rgba(14,165,166,0.06),transparent 6%),
+        #F4F6FB;
+      color:#0b1220;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+      display:flex;
+      overflow-x:hidden;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar{
+      position:fixed;
+      left:14px;top:14px;bottom:14px;
+      width:var(--sidebar-width);
+      background:linear-gradient(180deg,rgba(25,8,83,.98),rgba(37,15,95,.98));
+      border-radius:16px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      transition:width .30s cubic-bezier(.2,.9,.2,1), opacity .3s, transform .3s;
+      box-shadow:0 8px 30px rgba(8,6,23,.28);
+      z-index:1000;
+      height:calc(100vh - 28px);
+      opacity:1;
+      transform:translateX(0);
+    }
+    .sidebar.hidden{
+      opacity:0;
+      transform:translateX(-20px);
+      pointer-events:none;
+    }
+    .sidebar.open,
+    .sidebar:hover{width:var(--sidebar-expanded)}
+
+    .close-btn{
+      display:none;
+      margin-left:auto;
+      background:transparent;
+      border:none;
+      font-size:20px;
+      color:#fff;
+      cursor:pointer;
+    }
+    .sidebar.open .close-btn{display:block}
+
+    .greeting{
+      opacity:0;
+      transform:translateX(-10px);
+      transition:opacity .25s, transform .25s;
+      white-space:nowrap;
+      font-size:13px;
+      color:rgba(255,255,255,0.85);
+    }
+    .sidebar.open .greeting,
+    .sidebar:hover .greeting{
+      opacity:1;
+      transform:translateX(0);
+    }
+
+    .sidebar span{
+      opacity:0;
+      transform:translateX(-6px);
+      transition:.25s;
+      white-space:nowrap;
+    }
+    .sidebar.open span,
+    .sidebar:hover span{
+      opacity:1;
+      transform:translateX(0);
+    }
+
+    .nav-btn,.small-btn{
+      width:100%;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px;
+      color:#fff;
+      border-radius:10px;
+      text-decoration:none;
+      transition:background .25s,transform .2s;
+    }
+    .nav-btn i,.small-btn i{width:36px;text-align:center}
+    .nav-btn.active,.small-btn.active{
+      background:rgba(255,255,255,.12);
+    }
+
+    /* ---------- Main ---------- */
+    main.app{
+      padding:20px;
+      transition:margin-left .3s ease, padding .3s ease;
+      min-height:100vh;
+      width:100%;
+    }
+    main.app.home{margin-left:60px;width:calc(100% - 60px)}
+
+    @media (max-width:899px){
+      .sidebar{left:12px;top:12px;bottom:auto;width:60px;height:auto;padding:10px}
+      main.app.home{margin-left:60px;width:calc(100% - 60px);padding:16px}
+      main.app{padding:16px}
+      .hamburger{display:flex}
+    }
+
+    @media (min-width:900px){
+      .sidebar.open ~ main.app.home,
+      .sidebar:hover ~ main.app.home{
+        margin-left:calc(var(--sidebar-expanded) + 14px);
+        width:calc(100% - var(--sidebar-expanded) - 28px);
+      }
+    }
+
+    /* ---------- Topbar ---------- */
+    .topbar{
+      display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;
+    }
+    .top-left{display:flex;align-items:center;gap:14px}
+    .hamburger{
+      display:none;
+      width:46px;height:46px;
+      border-radius:10px;
+      background:var(--glass-bg);
+      border:1px solid var(--glass-border);
+      backdrop-filter:blur(var(--glass-blur));
+      align-items:center;justify-content:center;
+      font-size:18px;cursor:pointer;
+    }
+    .back-home{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      color:var(--accent);
+      font-weight:600;
+      font-size:14px;
+      cursor:pointer;
+      text-decoration:none;
+    }
+    .back-home i{font-size:16px}
+    .page-title{font-size:20px;font-weight:700;color:#0b1220}
+
+    .actions{
+      display:flex;
+      align-items:center;
+      flex-wrap:nowrap;
+    }
+    .search{
+      display:flex;align-items:center;gap:8px;
+      padding:8px 12px;
+      border-radius:999px;
+      background:var(--glass-bg);
+      border:1px solid var(--glass-border);
+      backdrop-filter:blur(var(--glass-blur));
+      min-width:180px;
+      flex-shrink:1;
+    }
+    .search input{
+      border:0;background:transparent;outline:none;
+      font-size:16px;width:100%;
+    }
+
+    .lang-wrapper{
+      flex-shrink:0;
+    }
+    .lang-wrapper select{
+      padding:6px 10px;
+      border-radius:8px;
+      border:1px solid rgba(0,0,0,0.1);
+      background:white;
+      font-size:13px;
+      min-width:80px;
+    }
+
+    .notification-wrapper{
+      position:relative;
+      flex-shrink:0;
+    }
+    .notification-bell{
+      padding:8px 10px;
+      border-radius:999px;
+      background:var(--glass-bg);
+      border:1px solid var(--glass-border);
+      backdrop-filter:blur(6px);
+      cursor:pointer;
+      position:relative;
+      animation: shake 2s infinite;
+    }
+    .notification-count{
+      position:absolute;
+      top:-6px;
+      right:-6px;
+      background:#ef4444;
+      color:white;
+      font-size:10px;
+      font-weight:700;
+      width:16px;
+      height:16px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      animation: pulse 2s infinite;
+    }
+    /* Toast animation – must be in a <style> tag (or your main CSS) */
+@keyframes fadeInOut{
+  0%,100%{opacity:0;transform:translateX(-50%) translateY(20px)}
+  15%,85%{opacity:1;transform:translateX(-50%) translateY(0)}
+}
+    @keyframes shake{
+      0%,100%{transform:rotate(0deg)}
+      10%,30%,50%,70%,90%{transform:rotate(-10deg)}
+      20%,40%,60%,80%{transform:rotate(10deg)}
+    }
+    @keyframes pulse{
+      0%,100%{transform:scale(1)}
+      50%{transform:scale(1.2)}
+    }
+
+   /* Ensure overlay starts hidden but is in DOM */
+.message-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  padding: 20px;
+}
+
+.message-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+    .message-card{
+      background:white;
+      border-radius:16px;
+      padding:32px;
+      max-width:520px;
+      width:100%;
+      box-shadow:0 20px 60px rgba(0,0,0,0.15);
+      text-align:left;
+      animation:popIn .4s ease-out;
+    }
+    @keyframes popIn{
+      from{transform:scale(0.9);opacity:0}
+      to{transform:scale(1);opacity:1}
+    }
+    .message-card h2{
+      margin:0 0 16px;
+      font-size:24px;
+      color:var(--accent);
+    }
+    .message-card p{
+      color:var(--muted);
+      line-height:1.7;
+      margin-bottom:12px;
+      font-size:15px;
+    }
+    .close-message{
+      background:var(--accent);
+      color:white;
+      border:0;
+      padding:12px 24px;
+      border-radius:8px;
+      font-weight:600;
+      cursor:pointer;
+      margin-top:16px;
+      float:right;
+    }
+
+    /* ---------- Grid & Cards ---------- */
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(12,1fr);
+      gap:16px;
+      align-items:start;
+    }
+    .card{
+      border-radius:var(--radius);padding:16px;
+      background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.38));
+      border:1px solid rgba(255,255,255,0.45);
+      box-shadow:var(--card-shadow);backdrop-filter:blur(8px);
+    }
+
+    .home-card{
+      grid-column:1 / -1;
+      min-height:160px;
+      color:#fff;
+      background:linear-gradient(135deg,rgba(32,41,99,0.98),rgba(28,26,80,0.98));
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    .balance-row{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-top:8px;
+    }
+    #amount{
+      font-size:28px;
+      font-weight:700;
+      min-width:100px;
+    }
+    #toggle{
+      cursor:pointer;
+      font-size:18px;
+      color:rgba(255,255,255,0.9);
+      flex-shrink:0;
+    }
+
+    .recent{grid-column:1 / -1}
+    .summary,.small{grid-column:1 / -1;min-height:110px}
+
+    .insight-card{
+      grid-column:1 / -1;
+      min-height:200px;
+      padding:20px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+    }
+    .insight-empty{
+      color:var(--muted);
+      font-size:14px;
+    }
+    .insight-empty i{
+      font-size:36px;
+      margin-bottom:12px;
+      opacity:0.4;
+    }
+/* Card */
+.credit-card {
+  width: auto;
+  background: rgba(94, 206, 247, 0.18);
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.32);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 0 35px rgba(0, 0, 0, 0.45);
+}
+
+/* Header */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Score Circle */
+.progress-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+}
+.circle {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.circle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#070B53 60%, rgba(255,255,255,0.25) 0);
+  animation: load 2s ease forwards;
+}
+.circle span {
+  font-size: 32px;
+  font-weight: 700;
+}
+@keyframes load {
+  0% {
+    background: conic-gradient(#C89B3C 0%, rgba(255,255,255,0.25) 0);
+  }
+}
+
+/* Rank Box */
+.rank-box {
+  text-align: center;
+  margin-bottom: 15px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.rank-title {
+  font-size: 15px;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+.rank-badge {
+  font-size: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+/* Rank Colors */
+.badge-bronze { color: #cd7f32; text-shadow: 0 0 8px #cd7f32; }
+.badge-silver { color: #c0c0c0; text-shadow: 0 0 10px #e0e0e0; }
+.badge-gold { color: #ffd700; text-shadow: 0 0 12px #ffea76; }
+.badge-diamond { color: #7DF9FF; text-shadow: 0 0 12px #9d4bff; }
+.badge-elite { color: #ffdd77; text-shadow: 0 0 14px #ffdd77; }
+
+/* Warning Message */
+.warning-msg {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin: 12px 0;
+  border-left: 4px solid #ff6b6b;
+}
+
+/* Stages */
+.stages h4 {
+  margin: 10px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.stages ul {
+  padding: 0;
+  list-style: none;
+}
+.stages li {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+
+/* Countdown */
+.countdown-box {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 12px;
+  border-radius: 10px;
+  text-align: center;
+  margin-top: 10px;
+  font-size: 13px;
+  color: black;
+}
+
+/* Buttons */
+.btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 12px;
+  border: none;
+  color: black;
+  font-size: 14px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #C89B3C, rgba(255,255,255,0.4));
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 12px #C89B3C;
+}
+
+/* Theme Switch Button */
+.theme-btn {
+  margin-top: 16px;
+  font-size: 12px;
+  background: rgba(0,0,0,0.40);
+}
+
+  .alert {
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .alert-info { background: #f0f9ff; border-color: #0ea5e9; color: #0c4a6e; }
+  .alert-success { background: #f0fdf4; border-color: #22c55e; color: #166534; }
+  .alert-danger { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+  .alert-warning { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+  .text-success { color: #22c55e; }
+  .text-danger { color: #ef4444; }
+  .text-warning { color: #f59e0b; }
+    @media (min-width:600px){
+      .home-card{grid-column:span 6}
+      .recent{grid-column:span 6}
+    }
+    @media (min-width:900px){
+      .home-card{grid-column:span 5}
+      .recent{grid-column:span 7}
+      .insight-card{grid-column:span 12}
+    }
+    @media (min-width:1100px){
+      .home-card{grid-column:span 4}
+      .recent{grid-column:span 5}
+      .insight-card{grid-column:span 7}
+      .summary,.small{grid-column:span 3}
+    }
+
+    /* ---------- Wallet ---------- */
+    .wallet-balance{
+      grid-column:1 / -1;
+      min-height:160px;
+      color:#fff;
+      background:linear-gradient(135deg,rgba(32,41,99,0.98),rgba(28,26,80,0.98));
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      position:relative;
+    }
+    .wallet-actions{
+      display:flex;
+      gap:12px;
+      margin-top:16px;
+    }
+    .wallet-btn{
+      flex:1;
+      padding:12px;
+      border-radius:10px;
+      background:rgba(255,255,255,0.15);
+      border:1px solid rgba(255,255,255,0.3);
+      color:white;
+      font-family: sans-serif;
+      font-weight:600;
+      cursor:pointer;
+      transition:background .2s;
+    }
+    .wallet-btn:hover{background:rgba(255,255,255,0.25)}
+
+    .currency-selector{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-top:12px;
+    }
+    .currency-selector select{
+      padding:8px 12px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.3);
+      background:rgba(255,255,255,0.15);
+      color:white;
+      font-size:14px;
+    }
+
+    /* ---------- Bank Carousel ---------- */
+    .bank-banner {
+      grid-column: 1 / -1;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      backdrop-filter: blur(var(--glass-blur));
+      margin-top: 16px;
+    }
+    .carousel-container {
+      overflow: hidden;
+      max-width: 100%;
+      margin: 16px auto;
+      border-radius: 12px;
+    }
+    .carousel-track {
+      display: flex;
+      width: 400%;
+      animation: slide 12s infinite linear;
+    }
+    .bank-slide {
+      flex: 0 0 25%;
+      padding: 0 8px;
+    }
+    .bank-slide img {
+      width: 100%;
+      height: 120px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: white;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    @keyframes slide {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-25%); }
+      50% { transform: translateX(-50%); }
+      75% { transform: translateX(-75%); }
+      100% { transform: translateX(0); }
+    }
+
+    /* ---------- Overlay Card ---------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      align-items: center;
+      font-family: sans-serif;
+      justify-content: center;
+      z-index: 3000;
+      padding: 20px;
+    }
+    .overlay.active {
+      display: flex;
+    }
+    .overlay-card {
+      background: white;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 16px;
+      padding: 32px;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .overlay-close {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      font-family: sans-serif;
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #555;
+    }
+    .overlay-close:hover { color: #000; }
+    .verify-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    /* ---------- Crypto Converter ---------- */
+    .crypto-converter{
+      grid-column:1 / -1;
+      padding:20px;
+    }
+    .crypto-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+      gap:12px;
+      margin-top:12px;
+    }
+    .crypto-item{
+      padding:12px;
+      border-radius:10px;
+      background:rgba(255,255,255,0.7);
+      text-align:center;
+      cursor:pointer;
+      transition:transform .2s, box-shadow .2s;
+      position:relative;
+    }
+    .crypto-item:hover{
+      transform:translateY(-2px);
+      box-shadow:0 8px 20px rgba(0,0,0,0.12);
+    }
+    .crypto-name{font-weight:600;font-size:14px}
+    .crypto-value{font-size:12px;color:var(--muted);margin-top:4px}
+    .crypto-trend{
+      position:absolute;
+      top:8px;
+      right:8px;
+      font-size:10px;
+      font-weight:700;
+    }
+    .up{color:var(--success)}
+    .down{color:var(--danger)}
+
+    /* ---------- Transaction Table ---------- */
+    .transaction-table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:16px;
+    }
+    .transaction-table th{
+      text-align:left;
+      padding:12px 16px;
+      background:rgba(91,33,182,0.08);
+      font-weight:600;
+      font-size:14px;
+      color:var(--accent);
+    }
+    .transaction-table td{
+      padding:16px;
+      border-bottom:1px solid rgba(0,0,0,0.08);
+      font-size:14px;
+    }
+    .transaction-table tr:hover{
+      background:rgba(91,33,182,0.03);
+    }
+    .empty-state{
+      text-align:center;
+      padding:40px 20px;
+      color:var(--muted);
+    }
+    .empty-state i{
+      font-size:36px;
+      margin-bottom:12px;
+      opacity:0.4;
+    }
+
+    /* ---------- Settings Page ---------- */
+    .settings-grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:20px;
+    }
+      /* Statement */
+    .statement-card{
+        background:white;border-radius:16px;padding:18px;
+        display:flex;justify-content:space-between;align-items:center;
+        cursor:pointer;transition:.2s;
+    }
+    .statement-card:hover{background:#48A3FF;}
+    .icon-box{
+        background:#48A3FF;padding:10px;border-radius:10px;display:flex;
+    }
+    .arrow{font-size:20px;opacity:.7;}
+    .drop-content{
+        background:white;margin-top:10px;padding:20px;
+        border-radius:14px;display:none;text-align:center;
+        color:#8da4c9;font-size:14px;
+    }
+
+    /* Spending Trend */
+    .spending-card{
+        background:white;padding:18px;border-radius:20px;margin-top:25px;
+    }
+    .filter-container{
+        display:flex;gap:10px;overflow-x:auto;margin-bottom:15px;
+    }
+    .filter-btn{
+        background:white;padding:8px 14px;border-radius:8px;
+        font-size:13px;cursor:pointer;white-space:nowrap;
+        transition:.2s;
+    }
+    .filter-btn.active{background:darkblue;color:#fff;}
+
+    /* Bar Chart */
+    .chart{
+        display:flex;justify-content:space-around;align-items:flex-end;
+        height:180px;margin-top:20px;
+        position:relative;
+    }
+    .bar-group{text-align:center;}
+    .bar{
+        width:12px;border-radius:6px;margin:0 3px;
+        transition:height .8s ease;
+    }
+    .money-in{background:#41D4FF;}
+    .money-out{background:#4B76FF;}
+
+    .bar-label{font-size:12px;margin-top:6px;color:#8da4c9;}
+
+    /* Empty */
+    .empty-text{text-align:center;padding:30px 0;color:#7993c4;}
+
+    /* Loading */
+    .loading{
+        text-align:center;padding:25px 0;color:#48A3FF;
+    }
+    @media (min-width:900px){
+      .settings-grid{grid-template-columns:1fr 1fr}
+    }
+
+    .profile-header{
+      display:flex;
+      align-items:center;
+      gap:16px;
+      padding:16px;
+      border-radius:12px;
+      background:rgba(255,255,255,0.7);
+      box-shadow:var(--card-shadow);
+    }
+    .avatar-wrapper{
+      position:relative;
+      width:80px;
+      height:80px;
+      border-radius:50%;
+      overflow:hidden;
+      border:3px solid var(--accent);
+    }
+    .avatar{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+    .edit-avatar{
+      position:absolute;
+      bottom:0;
+      right:0;
+      background:var(--accent);
+      color:white;
+      width:28px;
+      height:28px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:12px;
+      cursor:pointer;
+    }
+    .profile-info h3{
+      margin:0 0 4px;
+      font-size:18px;
+    }
+    .profile-info p{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+    }
+
+    .progress-container{
+      margin-top:20px;
+    }
+    .progress-label{
+      display:flex;
+      justify-content:space-between;
+      margin-bottom:8px;
+      font-size:14px;
+    }
+    .progress-bar{
+      height:10px;
+      background:rgba(0,0,0,0.1);
+      border-radius:5px;
+      overflow:hidden;
+    }
+    .progress-fill{
+      height:100%;
+      background:var(--accent);
+      border-radius:5px;
+      transition:width .4s ease;
+    }
+
+    .settings-card{
+      padding:20px;
+      border-radius:12px;
+      background:rgba(255,255,255,0.7);
+      box-shadow:var(--card-shadow);
+    }
+    .settings-card h4{
+      margin:0 0 16px;
+      font-size:16px;
+      color:var(--accent);
+    }
+    .form-group{
+      margin-bottom:16px;
+    }
+    .form-group label{
+      display:block;
+      margin-bottom:6px;
+      font-size:14px;
+      font-weight:600;
+    }
+    .form-group input,
+    .form-group select{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid rgba(0,0,0,0.1);
+      border-radius:8px;
+      font-size:16px;
+    }
+    .btn{
+      padding:10px 16px;
+      border-radius:8px;
+      font-weight:600;
+      cursor:pointer;
+      border:0;
+      background:var(--accent);
+      color:white;
+    }
+
+    .info-item{
+      display:flex;
+      justify-content:space-between;
+      padding:12px 0;
+      border-bottom:1px solid rgba(0,0,0,0.05);
+      font-size:14px;
+    }
+    .info-item:last-child{border-bottom:0}
+
+    .activation-guide{
+      margin-top:16px;
+      font-size:14px;
+      line-height:1.6;
+    }
+    .activation-guide strong{
+      display:block;
+      margin-bottom:8px;
+      color:var(--accent);
+    }
+    .activation-guide ol{
+      padding-left:20px;
+    }
+
+    /* ---------- Modals ---------- */
+    .modal{
+      position:fixed;top:0;left:0;right:0;bottom:0;
+      background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);
+      display:flex;align-items:center;justify-content:center;
+      z-index:2000;opacity:0;pointer-events:none;
+      transition:opacity .3s;
+    }
+    .modal.open{opacity:1;pointer-events:auto}
+    .modal-content{
+      background:#fff;border-radius:16px;padding:24px;
+      max-width:400px;width:90%;text-align:center;
+      box-shadow:0 20px 60px rgba(0,0,0,0.2);
+    }
+    .modal-actions{
+      display:flex;gap:12px;justify-content:center;margin-top:20px;
+    }
+    .modal-actions button{
+      flex:1;padding:10px 16px;border-radius:8px;
+      font-weight:600;cursor:pointer;
+    }
+    .btn-primary{background:var(--accent);color:#fff;border:0}
+    .btn-secondary{background:transparent;border:1px solid #ccc;color:#333}
+
+    .qr-modal .modal-content{
+      max-width:320px;
+      padding:32px;
+    }
+    .qr-code{
+      width:180px;
+      height:180px;
+      margin:20px auto;
+      background:linear-gradient(45deg, #eee, #f9f9f9);
+      border-radius:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:48px;
+      color:#ccc;
+    }
+
+    /* ---------- Page sections ---------- */
+    .page-section{
+      display:none;animation:fadeIn 300ms ease both;
+    }
+    .page-section.active{display:block}
+
+    @keyframes fadeIn{
+      from{opacity:0;transform:translateY(6px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    /* Misc */
+    a{color:inherit}
+    button{font:inherit}
+    .nav-btn:focus,.small-btn:focus,.hamburger:focus,.back-home:focus,.notification-bell:focus,.wallet-btn:focus,.btn:focus{
+      outline:3px solid rgba(14,165,166,0.2);outline-offset:3px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <button class="hamburger" id="hamburger" aria-label="Open menu"><i class="fa fa-bars"></i></button>
+      <button class="close-btn" id="closeSidebar" aria-label="Close menu"><i class="fa fa-times"></i></button>
+    </div>
+
+    <div class="profile" id="profileBtn">
+      <div class="greeting">
+        <div class="hi" id="timeGreeting">Good morning, <span id="userDisplayName">-</span></div>
+        <div class="when">Welcome back</div>
+      </div>
+    </div>
+
+    <nav class="nav-items" style="flex:1">
+      <a class="nav-btn active" data-target="home"><i class="fa fa-home"></i><span data-t="nav.home">Home</span></a>
+      <a class="nav-btn" data-target="wallet"><i class="fa fa-wallet"></i><span data-t="nav.wallet">Wallet</span></a>
+      <a class="nav-btn" data-target="transactions"><i class="fa fa-exchange-alt"></i><span data-t="nav.transactions">Transactions</span></a>
+      <a class="nav-btn" href="card.html"><i class="fa fa-credit-card"></i><span data-t="nav.cards">Cards</span></a>
+      <a class="nav-btn" data-target="settings"><i class="fa fa-cog"></i><span data-t="nav.settings">Settings</span></a>
+    </nav>
+
+    <div class="bottom">
+      <a class="nav-btn" href="#notifications"><i class="fa fa-bell"></i><span data-t="nav.notification">Notification</span></a>
+      <a class="small-btn" href="live-chat.html"><i class="fa fa-question-circle"></i><span data-t="nav.help">Help</span></a>
+      <a class="small-btn" id="signoutBtn"><i class="fa fa-sign-out-alt"></i><span data-t="nav.signout">Sign out</span></a>
+    </div>
+  </aside>
+
+  <!-- MAIN APP -->
+  <main class="app home" id="appMain">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="hamburger" id="topHamburger" aria-label="Open menu"><i class="fa fa-bars"></i></button>
+        <a href="#" class="back-home" id="backToHome" style="display:none">
+          <i class="fa fa-arrow-left"></i> <span data-t="nav.back">Back to Home</span>
+        </a>
+        <div class="page-title" id="pageTitle">Home</div>
+      </div>
+      <div class="actions">
+        <div class="search" role="search" aria-label="Search">
+          <i class="fa fa-search" style="opacity:0.7"></i>
+          <input placeholder="Search transactions, users or invoices..." aria-label="Search input">
+        </div>
+<div class="notification-wrapper">
+  <div class="notification-bell" id="notificationBell" aria-label="New message">
+    <i class="fa fa-bell"></i>
+    <div class="notification-count">1</div>
+</div>
+      </div>
+    </header>
+         <div class="lang-wrapper">
+       <select id="langSelect">
+         <option value="en">English</option>
+         <option value="es">Español</option>
+         <option value="fr">Français</option>
+       </select>
+     </div>
+
+    <!-- ==== HOME ==== -->
+    <section id="home" class="page-section active" aria-labelledby="pageTitle">
+      <div class="grid">
+        <!-- Balance Card -->
+        <div class="card home-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="font-size:13px;font-weight:600;opacity:0.9" data-t="balance.your">Your balance</div>
+              <div class="balance-row">
+                <div id="amount" aria-live="polite">$80,000</div>
+                <div id="toggle" title="Hide balance"><i class="fa fa-eye-slash"></i></div>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:700;color:rgba(255,255,255,0.85)">VISA</div>
+              <div style="margin-top:6px;font-size:12px;color:rgba(255,255,255,0.75)">**** **** **** 9367</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:13px;opacity:0.9" data-t="balance.available">Available balance</div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card recent">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;font-size:16px" data-t="activity.recent">Recent Activity</h3>
+            <a style="text-decoration:none;color:var(--accent);font-weight:700" data-t="activity.all">All activity</a>
+          </div>
+          <div style="margin-top:18px;color:var(--muted)" data-t="activity.none">You have no recent activity.</div>
+        </div>
+
+        <!-- Weekly Insight -->
+        <div class="card insight-card">
+          <div class="insight-empty">
+            <i class="fa fa-chart-bar"></i>
+            <div data-t="insight.none">No transactions yet</div>
+            <div style="font-size:12px;margin-top:4px" data-t="insight.will">Your spending will appear here</div>
+          </div>
+        </div>
+
+        <!-- Statement Summary -->
+        <div class="card summary">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h4 style="margin:0;font-size:15px" data-t="summary.title">Statement Summary</h4>
+            <a style="font-weight:700;color:var(--accent)" data-t="summary.view">View</a>
+          </div>
+          <div style="margin-top:10px;color:var(--muted)">Month to date: <strong></strong></div>
+          <div style="margin-top:8px;color:var(--muted)">Due date: <strong></strong></div>
+        </div>
+<div class="card small">
+  <h4>Public notification</h4>
+<div id="notifications">
+  
+  <div class="alert alert-info" style="color: gray; padding-top: 20px;">No notifications yet</div>
+</div>
+</div>
+        <!-- Quick Actions -->
+        <div class="card small">
+          <h4 style="margin-bottom:8px" data-t="actions.quick">Quick actions</h4>
+          <div style="display:flex;gap:8px">
+            <button style="padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:white" data-t="actions.send">Send</button>
+            <button style="padding:10px 12px;border-radius:8px;border:1px solid rgba(11,6,47,0.06);background:transparent" data-t="actions.request">Request</button>
+          </div>
+        </div>
+      </div>
+            <div class="carousel-container">
+        <div class="carousel-track" id="bankTrack">
+          <div class="bank-slide"><img src="./IMG_1456.jpeg" alt="Chase"></div>
+          <div class="bank-slide"><img src="./IMG_1457.jpeg" alt="Wells Fargo"></div>
+          <div class="bank-slide"><img src="./IMG_1458.jpeg" alt="Bank of America"></div>
+          <div class="bank-slide"><img src="./IMG_1459.jpeg" alt="Citi"></div>
+        </div>
+      </div>
+<h5>Reports</h5>
+<div class="statement-card" id="statementBtn">
+  <div style="display:flex;gap:15px;align-items:center;">
+    <div class="icon-box">📄</div>
+    <span style="font-size:15px;font-weight:600;">Statement</span>
+  </div>
+  <span class="arrow">›</span>
+</div>
+<div class="drop-content" id="statementDrop">🚫 No transaction yet</div>
+
+
+<h5 style="margin-top:25px;">Spending Trend</h5>
+<div class="spending-card">
+  
+ <div class="filter-btn active" onclick="loadChart('today', this)">Today</div>
+<div class="filter-btn" onclick="loadChart('week', this)">This Week</div>
+<div class="filter-btn" onclick="loadChart('month', this)">This Month</div>
+<div class="filter-btn" onclick="loadChart('custom', this)">Custom</div>
+
+  
+  <!-- Container -->
+  <div id="trendContent">
+    <div class="empty-text">🚫 No transaction yet</div>
+  </div>
+  
+</div>
+    </section>
+
+    <!-- ==== WALLET ==== -->
+    <section id="wallet" class="page-section" aria-hidden="true">
+      <div class="grid">
+        <div class="card wallet-balance">
+          <div>
+            <div style="font-size:13px;font-weight:600;opacity:0.9" data-t="wallet.balance">Wallet Balance</div>
+            <div class="balance-row">
+              <div id="walletAmount">$80,000</div>
+              <div id="walletToggle" title="Hide balance"><i class="fa fa-eye-slash"></i></div>
+            </div>
+          </div>
+          <div>
+            <div class="currency-selector">
+              <label for="currencySelect" style="opacity:0.9;font-size:13px" data-t="wallet.currency">Currency:</label>
+              <select id="currencySelect">
+                <option value="USD">USD - USA</option>
+                <option value="GBP">GBP - UK</option>
+                <option value="CAD">CAD - Canada</option>
+                <option value="AUD">AUD - Australia</option>
+                <option value="JMD">JMD - Jamaica</option>
+              </select>
+            </div>
+          </div>
+          <div class="wallet-actions">
+            <button class="wallet-btn" id="withdrawBtn" data-t="wallet.withdraw">Withdraw</button>
+            <button class="wallet-btn" id="depositBtn" data-t="wallet.deposit">Deposit</button>
+            <button class="wallet-btn" id="atmBtn" data-t="wallet.atm">ATM Withdraw</button>
+          </div>
+        </div>
+
+        <!-- Bank Connection Banner -->
+        <div class="card bank-banner">
+          <h3 style="margin:0 0 12px; font-size:16px" data-t="bank.title">Multiple accounts? View them all in one, secure place.</h3>
+          <p style="color:var(--muted); font-size:14px; margin-bottom:16px" data-t="bank.desc">
+            Connect your external accounts to view your account totals on your U.S. Bank dashboard.
+          </p>
+          <div class="carousel-container">
+            <div class="carousel-track" id="bankTrack">
+              <div class="bank-slide"><img src="./IMG_1468.png" alt="Chase"></div>
+              <div class="bank-slide"><img src="./IMG_1472.png" alt="Wells Fargo"></div>
+              <div class="bank-slide"><img src="./IMG_1465.jpeg" alt="Bank of America"></div>
+              <div class="bank-slide"><img src="./IMG_1470.png" alt="Citi"></div>
+            </div>
+          </div>
+          <button class="wallet-btn" id="addBankBtn" style="margin-top:16px; color:black; border:1px solid black;" data-t="bank.add">Add your bank</button>
+        </div>
+
+        <div class="card crypto-converter">
+          <h3 style="margin:0 0 8px;font-size:16px" data-t="crypto.convert">Convert to Crypto</h3>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px" data-t="crypto.click">Click to convert your balance</div>
+          <div class="crypto-grid">
+            <div class="crypto-item" data-crypto="bitcoin">
+              <div class="crypto-name">Bitcoin</div>
+              <div class="crypto-value" id="btcValue">0.0000 BTC</div>
+              <div class="crypto-trend up">+0%</div>
+            </div>
+            <div class="crypto-item" data-crypto="ethereum">
+              <div class="crypto-name">Ethereum</div>
+              <div class="crypto-value" id="ethValue">0.0000 ETH</div>
+              <div class="crypto-trend down">-0%</div>
+            </div>
+            <div class="crypto-item" data-crypto="tether">
+              <div class="crypto-name">Tether</div>
+              <div class="crypto-value" id="usdtValue">0.00 USDT</div>
+              <div class="crypto-trend">0%</div>
+            </div>
+            <div class="crypto-item" data-crypto="binancecoin">
+              <div class="crypto-name">BNB</div>
+              <div class="crypto-value" id="bnbValue">0.000 BNB</div>
+              <div class="crypto-trend up">+0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+          <div class="carousel-container">
+      <div class="carousel-track" id="bankTrack">
+        <div class="bank-slide"><img src="./IMG_1456.jpeg" alt="Chase"></div>
+        <div class="bank-slide"><img src="./IMG_1457.jpeg" alt="Wells Fargo"></div>
+        <div class="bank-slide"><img src="./IMG_1458.jpeg" alt="Bank of America"></div>
+        <div class="bank-slide"><img src="./IMG_1459.jpeg" alt="Citi"></div>
+      </div>
+    </div>
+ <div class="credit-card">
+   
+   <div class="card-header">
+     Credit Score <i class="fa-solid fa-shield-halved"></i>
+   </div>
+   
+   <!-- Circle -->
+   <div class="progress-wrap">
+     <div class="circle"><span id="scoreDisplay">60%</span></div>
+   </div>
+   
+   <!-- Rank Box -->
+   <div class="rank-box">
+     <div class="rank-title">Current Rank</div>
+     <div id="rankBadge" class="rank-badge"></div>
+   </div>
+   
+   <!-- Official NEF Warning -->
+   <div class="warning-msg">
+     <i class="fa-solid fa-circle-exclamation"></i>
+     You may not have access to request for this fund anymore in future or access to NEF benefits.
+     <br><br>
+     Maintain at least <strong>90%</strong>.
+   </div>
+   
+   <div class="stages">
+     <h4>Steps to Boost Score</h4>
+     <ul>
+       <li><i class="fa-regular fa-square"></i>Verify Account</li>
+       <li><i class="fa-regular fa-square"></i>Order NEF Card</li>
+       <li><i class="fa-solid fa-check"></i>Maintain Activity</li>
+     </ul>
+   </div>
+   
+   <div class="countdown-box">
+     ⏳ <span id="cd"></span>
+   </div>
+   
+   <button class="btn" onclick="location.href='verification.html'"><i class="fa-solid fa-id-card"></i> Verify Account</button>
+   <button class="btn" onclick="location.href='card.html'"><i class="fa-solid fa-credit-card"></i> Order Card</button>
+   <button class="btn theme-btn" onclick="switchTheme()">Switch Theme</button>
+ </div>
+    </section>
+
+    <!-- ==== TRANSACTIONS ==== -->
+    <section id="transactions" class="page-section" aria-hidden="true">
+      <div class="grid">
+        <div class="card" style="grid-column:1/-1;">
+          <h3 style="margin:0 0 12px; font-size:16px" data-t="nav.transactions">Transactions</h3>
+          <table class="transaction-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="empty-state">
+                <td colspan="4">
+                  <i class="fa fa-receipt"></i>
+                  <div>No transactions yet</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+<!-- ==== SETTINGS ==== -->
+<section id="settings" class="page-section" aria-hidden="true">
+  <div class="settings-grid">
+    <div>
+      <div class="profile-header">
+        <div class="avatar-wrapper">
+          <img src="https://via.placeholder.com/80" alt="User Avatar" class="avatar" id="userAvatar">
+          <div class="edit-avatar" id="editAvatarBtn"><i class="fa fa-camera"></i></div>
+        </div>
+        <div class="profile-info">
+          <h3 id="userDisplayName">—</h3>
+          <p id="userEmail">—</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="progress-container">
+      <div class="progress-label">
+        <span data-t="profile.completion">Profile Completion</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+    
+    <div class="settings-card">
+      <h4 data-t="profile.edit">Edit Profile</h4>
+      <div class="form-group">
+        <label data-t="profile.username">Username</label>
+        <input type="text" id="editUsername" placeholder="Enter username">
+      </div>
+      <div class="form-group">
+        <label data-t="profile.password">New Password</label>
+        <input type="password" id="editPassword" placeholder="Leave blank to keep current">
+      </div>
+      <button class="btn" id="saveProfile" data-t="profile.save">Save Changes</button>
+    </div>
+    
+    <div class="settings-card">
+      <h4 data-t="info.personal">Personal Information</h4>
+      <button class="btn" id="showPersonalInfo" style="width:100%; margin-bottom:12px" data-t="info.view">View Details</button>
+      
+      <!-- Filled by JS -->
+      <div class="info-item"><span data-t="info.name">Full Name</span><span id="infoFullName">—</span></div>
+      <div class="info-item"><span data-t="info.email">Email</span><span id="infoEmail">—</span></div>
+      <div class="info-item"><span data-t="info.phone">Phone</span><span id="infoPhone">—</span></div>
+      <div class="info-item"><span data-t="info.address">Address</span><span id="infoAddress">—</span></div>
+    </div>
+  </div>
+        <div class="settings-card">
+          <h4 data-t="card.settings">Card Settings</h4>
+          <button class="btn" id="resetPinBtn" style="width:100%;margin-bottom:8px"><span id="pinText" data-t="pin.set">Set New PIN</span></button>
+          <button class="btn" style="width:100%;background:#6b7280" id="howToUseCard" data-t="card.how">How to Use Your Card</button>
+        </div>
+
+        <div class="settings-card">
+          <h4 data-t="lang.title">Language</h4>
+          <select id="languageSelect" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.1)">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+          </select>
+        </div>
+
+        <div class="settings-card">
+          <h4>Account Verification</h4>
+          <button class="btn" id="verifyAccountBtn" style="background:darkblue">Verify Account</button>
+        </div>
+           <div class="settings-card">
+     <h4>Management & Legal Actions</h4>
+     <a class="btn" href="legal.html" style="background:darkblue; text-decoration: none;">View our management</a>
+   </div>
+      </div>
+      
+    </section>
+
+    <!-- ==== MODALS ==== -->
+    <!-- Activate Card Modal -->
+    <div id="activateModal" class="overlay">
+      <div class="overlay-card">
+        <h3>Activate Your Card</h3>
+        <p>Your card must be activated before using wallet features.</p>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn" id="cancelActivate" style="background:#6b7280">Cancel</button>
+          <button class="btn" id="activateCard">Activate Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Not Verified Modal -->
+    <div id="notVerifiedModal" class="overlay">
+      <div class="overlay-card" style="gap: 5px;">
+        <h3>Account Not Verified</h3>
+        <p>Your account is not yet verified. Please verify to perform this action.</p>
+        <button class="btn" id="closeNotVerified" style="background:darkblue; padding: 5px 20px;">OK</button>
+      </div>
+    </div>
+
+    <!-- Crypto Access Modal -->
+    <div id="cryptoAccessModal" class="overlay">
+      <div class="overlay-card">
+        <h3>Please Activate Your Card</h3>
+        <p>You need to activate your card before converting to crypto.</p>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn" id="cancelCryptoAccess" style="background:#6b7280">Cancel</button>
+          <button class="btn" id="goToCards">Go to Cards</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How To Use Card Modal -->
+    <div id="howToModal" class="overlay">
+      <div class="overlay-card">
+        <h3>How to Use Your Card</h3>
+        <div class="activation-guide">
+          <strong>How to Activate at ATM:</strong>
+          <ol>
+            <li>Insert your NEF card into any ATM</li>
+            <li>Enter <strong>Reference Number</strong> and <strong>Token</strong></li>
+            <li>Set your new 4-digit PIN</li>
+            <li>Complete first transaction (e.g. balance check)</li>
+            <li>If issues: Contact support or visit any NEF agency</li>
+          </ol>
+        </div>
+        <button class="btn" id="closeHowTo">Close</button>
+      </div>
+    </div>
+
+    <!-- Sign Out Modal -->
+    <div id="signoutModal" class="overlay">
+      <div class="overlay-card">
+        <h3>Sign Out</h3>
+        <p>Are you sure you want to sign out?</p>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn" id="cancelSignout" style="background:#6b7280">Cancel</button>
+          <button class="btn" id="confirmSignout" style="background:#ef4444">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay Card (for Personal Info & PIN Reset) -->
+    <div class="overlay" id="overlay">
+      <div class="overlay-card" id="overlayCard">
+        <button class="overlay-close" id="overlayClose"><i data-feather="x"></i></button>
+        <div id="overlayContent"></div>
+      </div>
+    </div>
+
+ 
+  </main>
+    <!-- Welcome Message Overlay -->
+  <div class="message-overlay" id="messageOverlay">
+    <div class="message-card">
+      <h2>Welcome to NEF Dashboard!</h2>
+      <p>We're excited to have you on board. Your account is all set up and ready to go. Explore your dashboard, manage your finances, and stay on top of everything.</p>
+      <p><strong>Tip:</strong> You can hide your balance anytime by clicking the eye icon.</p>
+      <button class="close-message" id="closeMessage">Got it!</button>
+    </div>
+  </div>
+  <!-- JSON Data & Script -->
+  <script id="dbData" type="application/json">
+  {
+    "personal": {
+      "en": { "name": "Sola Ade", "email": "sola@example.com", "phone": "+1 234 567 890", "address": "123 Main St, City, USA" },
+      "es": { "name": "Sola Ade", "email": "sola@example.com", "phone": "+1 234 567 890", "address": "123 Calle Principal, Ciudad, EE.UU." },
+      "fr": { "name": "Sola Ade", "email": "sola@example.com", "phone": "+1 234 567 890", "address": "123 Rue Principale, Ville, France" }
+    },
+    "translations": {
+      "en": {
+        "nav.home": "Home", "nav.wallet": "Wallet", "nav.transactions": "Transactions", "nav.cards": "Cards", "nav.settings": "Settings", "nav.help": "Help", "nav.signout": "Sign out", "nav.back": "Back to Home", "nav.welcome": "Welcome!",
+        "balance.your": "Your balance", "balance.available": "Available credit card",
+        "activity.recent": "Recent Activity", "activity.all": "All activity", "activity.none": "You have no recent activity.",
+        "insight.none": "No transactions yet", "insight.will": "Your weekly spending will appear here",
+        "summary.title": "Statement Summary", "summary.view": "View",
+        "actions.quick": "Quick actions", "actions.send": "Send", "actions.request": "Request",
+        "wallet.balance": "Wallet Balance", "wallet.currency": "Currency:", "wallet.withdraw": "Withdraw", "wallet.deposit": "Deposit", "wallet.atm": "ATM Withdraw",
+        "bank.title": "Multiple accounts? View them all in one, secure place.",
+        "bank.desc": "Connect your external accounts to view your account totals on your U.S. Bank dashboard.",
+        "bank.add": "Add your bank",
+        "crypto.convert": "Convert to Crypto", "crypto.click": "Click to convert your balance",
+        "profile.edit": "Edit Profile", "profile.username": "Username", "profile.password": "New Password", "profile.save": "Save Changes", "profile.completion": "Profile Completion",
+        "info.personal": "Personal Information", "info.view": "View Details", "info.name": "Full Name", "info.email": "Email", "info.phone": "Phone", "info.address": "Address",
+        "card.settings": "Card Settings", "pin.set": "Set New PIN", "card.how": "How to Use Your Card",
+        "lang.title": "Language",
+        "pin.notActivated": "Your card is not yet activated.",
+        "pin.verify": "Verify"
+      },
+      "es": {
+        "nav.home": "Inicio", "nav.wallet": "Billetera", "nav.transactions": "Transacciones", "nav.cards": "Tarjetas", "nav.settings": "Ajustes", "nav.help": "Ayuda", "nav.signout": "Cerrar sesión", "nav.back": "Volver a Inicio", "nav.welcome": "¡Bienvenido!",
+        "balance.your": "Tu saldo", "balance.available": "Tarjeta de crédito disponible",
+        "activity.recent": "Actividad reciente", "activity.all": "Toda la actividad", "activity.none": "No tienes actividad reciente.",
+        "insight.none": "Aún no hay transacciones", "insight.will": "Tu gasto semanal aparecerá aquí",
+        "summary.title": "Resumen de estado de cuenta", "summary.view": "Ver",
+        "actions.quick": "Acciones rápidas", "actions.send": "Enviar", "actions.request": "Solicitar",
+        "wallet.balance": "Saldo de billetera", "wallet.currency": "Moneda:", "wallet.withdraw": "Retirar", "wallet.deposit": "Depositar", "wallet.atm": "Retiro en cajero",
+        "bank.title": "¿Múltiples cuentas? Visualízalas todas en un solo lugar seguro.",
+        "bank.desc": "Conecta tus cuentas externas para ver los totales en tu panel de U.S. Bank.",
+        "bank.add": "Añadir tu banco",
+        "crypto.convert": "Convertir a Cripto", "crypto.click": "Haz clic para convertir tu saldo",
+        "profile.edit": "Editar Perfil", "profile.username": "Nombre de usuario", "profile.password": "Nueva contraseña", "profile.save": "Guardar cambios", "profile.completion": "Completitud del perfil",
+        "info.personal": "Información Personal", "info.view": "Ver Detalles", "info.name": "Nombre completo", "info.email": "Correo", "info.phone": "Teléfono", "info.address": "Dirección",
+        "card.settings": "Configuración de Tarjeta", "pin.set": "Establecer Nuevo PIN", "card.how": "Cómo Usar Tu Tarjeta",
+        "lang.title": "Idioma",
+        "pin.notActivated": "Tu tarjeta aún no está activada.",
+        "pin.verify": "Verificar"
+      },
+      "fr": {
+        "nav.home": "Accueil", "nav.wallet": "Portefeuille", "nav.transactions": "Transactions", "nav.cards": "Cartes", "nav.settings": "Paramètres", "nav.help": "Aide", "nav.signout": "Déconnexion", "nav.back": "Retour à l'accueil", "nav.welcome": "Bienvenue !",
+        "balance.your": "Votre solde", "balance.available": "Carte de crédit disponible",
+        "activity.recent": "Activité récente", "activity.all": "Toute l'activité", "activity.none": "Vous n'avez pas d'activité récente.",
+        "insight.none": "Aucune transaction pour le moment", "insight.will": "Vos dépenses hebdomadaires apparaîtront ici",
+        "summary.title": "Résumé de relevé", "summary.view": "Voir",
+        "actions.quick": "Actions rapides", "actions.send": "Envoyer", "actions.request": "Demander",
+        "wallet.balance": "Solde du portefeuille", "wallet.currency": "Devise :", "wallet.withdraw": "Retirer", "wallet.deposit": "Déposer", "wallet.atm": "Retrait DAB",
+        "bank.title": "Comptes multiples ? Visualisez‑les tous au même endroit sécurisé.",
+        "bank.desc": "Connectez vos comptes externes pour voir les soldes sur votre tableau de bord U.S. Bank.",
+        "bank.add": "Ajouter votre banque",
+        "crypto.convert": "Convertir en Crypto", "crypto.click": "Cliquez pour convertir votre solde",
+        "profile.edit": "Modifier le profil", "profile.username": "Nom d'utilisateur", "profile.password": "Nouveau mot de passe", "profile.save": "Enregistrer", "profile.completion": "Complétion du profil",
+        "info.personal": "Informations personnelles", "info.view": "Voir les détails", "info.name": "Nom complet", "info.email": "Email", "info.phone": "Téléphone", "info.address": "Adresse",
+        "card.settings": "Paramètres de carte", "pin.set": "Définir un nouveau PIN", "card.how": "Comment utiliser votre carte",
+        "lang.title": "Langue",
+        "pin.notActivated": "Votre carte n’est pas encore activée.",
+        "pin.verify": "Vérifier"
+      }
+    }
+  }
+  </script>
+
+<script>
+  // === Check if user has completed application ===
+  document.addEventListener('DOMContentLoaded', () => {
+    const hasCompleted = localStorage.getItem('nefApplicationCompleted');
+    if (!hasCompleted) {
+      // Not completed, redirect them back to application page
+      window.location.href = 'apply.html';
+    }
+  });
+
+  /* ====================== SUPABASE CLIENT ====================== */
+  const SUPABASE_URL  = 'https://zccetwodydozjujbskwk.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIzNzAyMTUsImV4cCI6MjA3Nzk0NjIxNX0.AaPLKevLPsMXi2JkfQ8mvN2Q9Q6--zIImCGJO3huef0';
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+  /* ====================== GLOBALS ====================== */
+  const db = JSON.parse(document.getElementById('dbData').textContent);
+  let currentLang = 'en';
+  const baseBalance = 80000;
+  let isHidden = true;
+  let userProfile = null;
+
+/* ====================== NOTIFICATIONS (LIVE + EXACT TIME) ====================== */
+let notificationInterval = null;
+
+async function showNotifications() {
+  const container = document.getElementById('notifications');
+  if (!container) return;
+  
+  // Show loading only on first call
+  if (!container.dataset.initialized) {
+    container.innerHTML = '<div class="loading" style="text-align:center;padding:1rem;color:var(--muted);">Loading notifications...</div>';
+    container.dataset.initialized = 'true';
+  }
+  
+  let user = null;
+  try {
+    const { data: { user: authUser } } = await supabase.auth.getUser();
+    user = authUser;
+  } catch (err) {
+    console.warn('Auth check failed:', err);
+  }
+  
+  if (!user) {
+    container.innerHTML = `
+      <div class="alert alert-danger" style="margin:0;">
+        <i class="fa fa-exclamation-triangle" style="margin-right:8px;"></i>
+        <strong>Please log in to view notifications</strong>
+      </div>
+    `;
+    stopNotificationPolling();
+    return;
+  }
+  
+  try {
+    // === 1. Fetch Latest Verification Status ===
+    const { data: verification, error: vError } = await supabase
+      .from('verification_requests')
+      .select('status, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+    
+    // === 2. Fetch Latest 10 Notifications ===
+    const { data: userNotes, error: notesError } = await supabase
+      .from('notifications')
+      .select('id, title, message, type, read, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(10);
+    
+    // === 3. Mark Unread as Read ===
+    if (userNotes && userNotes.length > 0) {
+      const unreadIds = userNotes.filter(n => !n.read).map(n => n.id);
+      if (unreadIds.length > 0) {
+        supabase
+          .from('notifications')
+          .update({ read: true })
+          .in('id', unreadIds)
+          .then(({ error }) => error && console.error('Mark read failed:', error));
+      }
+    }
+    
+    // === Render UI ===
+    container.innerHTML = '';
+    
+    // --- Verification Status (if exists) ---
+    if (!vError && verification) {
+      const { status, created_at } = verification;
+      const icon = status === 'approved' ? 'fa-check-circle text-success' :
+        status === 'rejected' ? 'fa-times-circle text-danger' :
+        'fa-clock text-warning';
+      const msg = status === 'approved' ? 'Verification approved' :
+        status === 'rejected' ? 'Verification rejected' :
+        'Verification pending';
+      
+      const vDiv = document.createElement('div');
+      vDiv.className = `alert alert-${status === 'approved' ? 'success' : status === 'rejected' ? 'danger' : 'warning'}`;
+      vDiv.style.cssText = 'margin-bottom:0.75rem; padding:0.75rem; border-radius:8px;';
+      vDiv.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.95rem;">
+          <div>
+            <i class="fa ${icon}" style="margin-right:8px; font-size:1.1em;"></i>
+            <strong>${msg}</strong>
+          </div>
+          <span style="font-size:0.8rem; opacity:0.8;">${formatExactTime(created_at)}</span>
+        </div>
+      `;
+      container.appendChild(vDiv);
+    }
+    
+    // --- User Notifications ---
+    if (notesError) {
+      console.error('Notifications fetch error:', notesError);
+      container.innerHTML = `<div class="alert alert-danger">Failed to load notifications</div>`;
+      return;
+    }
+    
+    if (!userNotes || userNotes.length === 0) {
+      if (!verification) {
+        container.innerHTML = `
+          <div class="alert alert-info" style="text-align:center; opacity:0.8; margin:0; padding:1rem;">
+            <i class="fa fa-bell-slash" style="margin-right:8px; font-size:1.1em;"></i>
+            <strong>No notifications yet</strong>
+          </div>
+        `;
+      }
+      return;
+    }
+    
+    userNotes.forEach(n => {
+      const type = n.type || 'info';
+      const icon = type === 'success' ? 'fa-check-circle' :
+        type === 'error' ? 'fa-exclamation-circle' :
+        type === 'warning' ? 'fa-exclamation-triangle' :
+        'fa-info-circle';
+      
+      const alertClass = type === 'success' ? 'alert-success' :
+        type === 'error' ? 'alert-danger' :
+        type === 'warning' ? 'alert-warning' :
+        'alert-info';
+      
+      const div = document.createElement('div');
+      div.className = `alert ${alertClass}`;
+      div.style.cssText = `
+        margin-bottom:0.5rem; 
+        padding:0.75rem; 
+        border-radius:8px; 
+        opacity:${n.read ? '0.85' : '1'};
+        transition: opacity 0.2s;
+      `;
+      
+      const title = escapeHtml(n.title);
+      const message = n.message && n.message !== n.title ? escapeHtml(n.message) : '';
+      
+      div.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; font-size:0.95rem;">
+          <div style="flex:1; min-width:0;">
+            <div>
+              <i class="fa ${icon}" style="margin-right:8px; font-size:1.1em;"></i>
+              <strong>${title}</strong>
+            </div>
+            ${message ? `<div style="margin-top:4px; font-size:0.88rem; opacity:0.9; line-height:1.4;">${message}</div>` : ''}
+          </div>
+          <span style="font-size:0.78rem; color:var(--muted); white-space:nowrap; flex-shrink:0;">
+            ${formatExactTime(n.created_at)}
+          </span>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+    
+  } catch (err) {
+    console.error('Unexpected error in showNotifications:', err);
+    container.innerHTML = `<div class="alert alert-danger">Something went wrong</div>`;
+  }
+}
+
+// ────── EXACT TIME FORMAT (NO "just now") ──────
+function formatExactTime(isoString) {
+  const date = new Date(isoString);
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  
+  const timeStr = date.toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  }).replace(/AM|PM/i, match => match.toLowerCase());
+  
+  if (isToday) {
+    return `Today at ${timeStr}`;
+  }
+  
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) {
+    return `Yesterday at ${timeStr}`;
+  }
+  
+  // Older than yesterday → full date
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  }) + ` at ${timeStr}`;
+}
+
+// ────── ESCAPE HTML (XSS Protection) ──────
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ────── AUTO-REFRESH EVERY 30 SECONDS (NO PAGE RELOAD) ──────
+function startNotificationPolling() {
+  stopNotificationPolling(); // Prevent duplicates
+  showNotifications(); // Immediate load
+  notificationInterval = setInterval(showNotifications, 30_000);
+}
+
+function stopNotificationPolling() {
+  if (notificationInterval) {
+    clearInterval(notificationInterval);
+    notificationInterval = null;
+  }
+}
+
+// ────── CALL ON PAGE LOAD & AUTH CHANGE ──────
+document.addEventListener('DOMContentLoaded', () => {
+  startNotificationPolling();
+  
+  // Re-fetch on auth state change
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      startNotificationPolling();
+    } else if (event === 'SIGNED_OUT') {
+      stopNotificationPolling();
+      const container = document.getElementById('notifications');
+      if (container) {
+        container.innerHTML = `
+          <div class="alert alert-info" style="margin:0; text-align:center;">
+            <i class="fa fa-sign-in-alt" style="margin-right:8px;"></i>
+            <strong>Sign in to see notifications</strong>
+          </div>
+        `;
+      }
+    }
+  });
+});
+  /* ====================== ELEMENTS ====================== */
+  const sidebar = document.getElementById('sidebar');
+  const appMain = document.getElementById('appMain');
+  const hamburger = document.getElementById('hamburger');
+  const topHamburger = document.getElementById('topHamburger');
+  const closeSidebar = document.getElementById('closeSidebar');
+  const navButtons = document.querySelectorAll('.nav-btn, .small-btn');
+  const sections = document.querySelectorAll('.page-section');
+  const pageTitle = document.getElementById('pageTitle');
+  const backToHome = document.getElementById('backToHome');
+  const notificationBell = document.getElementById('notificationBell');
+  const messageOverlay = document.getElementById('messageOverlay');
+  const closeMessage = document.getElementById('closeMessage');
+  const signoutBtn = document.getElementById('signoutBtn');
+  const signoutModal = document.getElementById('signoutModal');
+  const cancelSignout = document.getElementById('cancelSignout');
+  const confirmSignout = document.getElementById('confirmSignout');
+
+  const walletAmount = document.getElementById('walletAmount');
+  const walletToggle = document.getElementById('walletToggle');
+  const currencySelect = document.getElementById('currencySelect');
+  const withdrawBtn = document.getElementById('withdrawBtn');
+  const depositBtn = document.getElementById('depositBtn');
+  const atmBtn = document.getElementById('atmBtn');
+  const addBankBtn = document.getElementById('addBankBtn');
+  const activateModal = document.getElementById('activateModal');
+  const cancelActivate = document.getElementById('cancelActivate');
+  const activateCard = document.getElementById('activateCard');
+
+  const notVerifiedModal = document.getElementById('notVerifiedModal');
+  const closeNotVerified = document.getElementById('closeNotVerified');
+
+  const cryptoAccessModal = document.getElementById('cryptoAccessModal');
+  const cancelCryptoAccess = document.getElementById('cancelCryptoAccess');
+  const notificationCount = document.querySelector('.notification-count');
+  const goToCards = document.getElementById('goToCards');
+
+  const userAvatar = document.getElementById('userAvatar');
+  const editAvatarBtn = document.getElementById('editAvatarBtn');
+  const userDisplayName = document.getElementById('userDisplayName');
+  const userEmail = document.getElementById('userEmail');
+  const editUsername = document.getElementById('editUsername');
+  const saveProfile = document.getElementById('saveProfile');
+  const progressFill = document.getElementById('progressFill');
+  const progressPercent = document.getElementById('progressPercent');
+  const infoFullName = document.getElementById('infoFullName');
+  const infoEmail = document.getElementById('infoEmail');
+  const infoPhone = document.getElementById('infoPhone');
+  const infoAddress = document.getElementById('infoAddress');
+  const resetPinBtn = document.getElementById('resetPinBtn');
+  const pinText = document.getElementById('pinText');
+  const howToUseCard = document.getElementById('howToUseCard');
+  const howToModal = document.getElementById('howToModal');
+  const closeHowTo = document.getElementById('closeHowTo');
+  const verifyAccountBtn = document.getElementById('verifyAccountBtn');
+
+  const langSelect = document.getElementById('langSelect');
+  const languageSelect = document.getElementById('languageSelect');
+  const homeAmount = document.getElementById('amount');
+  const homeToggle = document.getElementById('toggle');
+  const overlay = document.getElementById('overlay');
+  const overlayContent = document.getElementById('overlayContent');
+  const overlayClose = document.getElementById('overlayClose');
+
+  /* ====================== HELPERS ====================== */
+  const rates = { USD:1, GBP:0.73, CAD:1.36, AUD:1.49, JMD:156.5 };
+  const getCurrencySymbol = c => ({ USD:'$', GBP:'£', CAD:'$', AUD:'$', JMD:'J$' })[c] || '$';
+
+  function updateBalance() {
+    const cur = currencySelect.value;
+    const sym = getCurrencySymbol(cur);
+    const converted = (baseBalance * rates[cur]).toFixed(2);
+    walletAmount.textContent = isHidden ? '••••••' : `${sym}${converted}`;
+    updateCryptoValues(converted, cur);
+  }
+
+  function toggleBalance() {
+    isHidden = !isHidden;
+    const i = walletToggle.querySelector('i');
+    i.classList.toggle('fa-eye'); i.classList.toggle('fa-eye-slash');
+    walletToggle.title = isHidden ? 'Show balance' : 'Hide balance';
+    updateBalance();
+  }
+
+  function showToast(msg, type = 'info') {
+    const toast = document.createElement('div');
+    toast.textContent = msg;
+    toast.style.cssText = `
+      position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+      background:${type==='error'?'#ef4444':type==='warning'?'#f59e0b':'#10b981'};
+      color:white;padding:12px 24px;border-radius:8px;font-size:14px;z-index:5000;
+      animation:fadeInOut 3s forwards;
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  /* ====================== CHART DATA ====================== */
+  const sampleData = {
+    month: { in: 2000, out: 3500, label: "Mon" },
+    week: [
+      { day: "Sun", in: 4500, out: 3800 },
+      { day: "Mon", in: 2000, out: 3000 },
+      { day: "Tue", in: 0, out: 0 },
+      { day: "Wed", in: 0, out: 0 },
+    ],
+    today: { in: 0, out: 0, label: "Today" }
+  };
+
+  document.getElementById("statementBtn").addEventListener("click", () => {
+    const drop = document.getElementById("statementDrop");
+    drop.style.display = drop.style.display === "block" ? "none" : "block";
+  });
+
+  function loadChart(filter, element) {
+    document.querySelectorAll(".filter-btn").forEach(btn => btn.classList.remove("active"));
+    element.classList.add("active");
+    const box = document.getElementById("trendContent");
+    box.innerHTML = `<div class="loading">Loading...</div>`;
+    setTimeout(() => renderChart(filter), 1000);
+  }
+
+  function renderChart(filter) {
+    const box = document.getElementById("trendContent");
+    const data = sampleData[filter];
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      box.innerHTML = `<div class="empty-text">No transaction yet</div>`;
+      return;
+    }
+    if (!Array.isArray(data)) {
+      box.innerHTML = `
+        <div class="chart">
+          <div class="bar-group">
+            <div class="bar money-in" style="height:${data.in / 50}px"></div>
+            <div class="bar money-out" style="height:${data.out / 50}px"></div>
+            <div class="bar-label">${data.label}</div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+    box.innerHTML = `
+      <div class="chart">
+      ${data.map(d => `
+          <div class="bar-group">
+            <div class="bar money-in" style="height:${d.in / 50}px"></div>
+            <div class="bar money-out" style="height:${d.out / 50}px"></div>
+            <div class="bar-label">${d.day}</div>
+          </div>
+      `).join("")}
+      </div>
+    `;
+  }
+
+  document.querySelector(".filter-btn.active")?.click();
+
+  /* ====================== LANGUAGE ====================== */
+  function translatePage() {
+    const t = db.translations[currentLang];
+    document.querySelectorAll('[data-t]').forEach(el => {
+      const k = el.dataset.t;
+      if (t[k]) el.textContent = t[k];
+    });
+  }
+  function syncLangSelectors() { 
+    langSelect.value = languageSelect.value = currentLang; 
+  }
+  langSelect.addEventListener('change', e => { 
+    currentLang = e.target.value; syncLangSelectors(); translatePage(); loadUserData(); 
+  });
+  languageSelect.addEventListener('change', e => { 
+    currentLang = e.target.value; syncLangSelectors(); translatePage(); loadUserData(); 
+  });
+
+  /* ====================== NAVIGATION ====================== */
+  function showSection(id) {
+    sections.forEach(s => { s.classList.remove('active'); s.setAttribute('aria-hidden','true'); });
+    const target = document.getElementById(id);
+    if (target) { target.classList.add('active'); target.setAttribute('aria-hidden','false'); }
+
+    navButtons.forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector(`[data-target="${id}"]`);
+    if (btn) btn.classList.add('active');
+
+    pageTitle.textContent = btn ? btn.querySelector('span').textContent : 
+      ({home:'Home',wallet:'Wallet',transactions:'Transactions',settings:'Settings'})[id] || 'Dashboard';
+
+    if (id === 'home') {
+      appMain.classList.add('home'); sidebar.classList.remove('hidden'); backToHome.style.display='none';
+    } else {
+      appMain.classList.remove('home'); sidebar.classList.add('hidden'); backToHome.style.display='flex';
+    }
+    if (window.innerWidth < 900) sidebar.classList.remove('open');
+  }
+  navButtons.forEach(b => b.addEventListener('click', e => {
+    const href = b.getAttribute('href');
+    const target = b.dataset.target;
+    if (href && href !== '#' && !target) return;
+    e.preventDefault();
+    if (target) showSection(target);
+  }));
+  backToHome.addEventListener('click', e => { e.preventDefault(); showSection('home'); });
+
+  /* ====================== USER DATA FROM SUPABASE ====================== */
+  async function loadUserData() {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) { window.location.href = 'auth.html'; return; }
+
+    let { data: profile, error } = await supabase
+      .from('profiles')
+      .select('full_name, email, phone, address, username, avatar_url, profile_complete')
+      .eq('id', user.id)
+      .single();
+
+    if (error?.code === 'PGRST116' || !profile) {
+      const meta = user.user_metadata || {};
+      const fallback = {
+        id: user.id,
+        full_name: meta.full_name || user.email.split('@')[0],
+        email: user.email,
+        phone: meta.phone || null,
+        address: meta.address || null,
+        username: (meta.full_name || user.email.split('@')[0]).split(' ')[0].toLowerCase(),
+        avatar_url: meta.avatar_url || 'https://via.placeholder.com/80',
+        profile_complete: 50
+      };
+
+      const { data: newProfile, error: insertError } = await supabase
+        .from('profiles')
+        .insert(fallback)
+        .select()
+        .single();
+
+      if (insertError) {
+        showToast('Failed to create profile', 'error');
+        console.error(insertError);
+        return;
+      }
+      profile = newProfile;
+    } else if (error) {
+      console.error('Profile fetch error:', error);
+      showToast('Failed to load profile', 'error');
+      return;
+    }
+
+    userProfile = profile;
+
+    // Update UI
+    infoFullName.textContent = profile.full_name || '—';
+    infoEmail.textContent = profile.email || '—';
+    infoPhone.textContent = profile.phone || '—';
+    infoAddress.textContent = profile.address || '—';
+
+    const displayName = profile.username || profile.full_name?.split(' ')[0] || 'User';
+    userDisplayName.textContent = displayName;
+    userEmail.textContent = profile.email;
+    editUsername.value = profile.username || '';
+
+    userAvatar.src = profile.avatar_url || 'https://via.placeholder.com/80';
+
+    const emailBonus = user.email_confirmed_at ? 50 : 0;
+    const total = Math.min((profile.profile_complete || 0) + emailBonus, 100);
+    progressFill.style.width = `${total}%`;
+    progressPercent.textContent = `${total}%`;
+
+    pinText.textContent = user.email_confirmed_at
+      ? (db.translations[currentLang]['pin.set'] || 'Reset PIN')
+      : (db.translations[currentLang]['pin.set'] || 'Set PIN');
+
+    updateGreeting(profile.full_name);
+  }
+
+  function updateGreeting(fullName) {
+    const h = new Date().getHours();
+    const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    const name = fullName?.split(' ')[0] || 'User';
+    const el = document.getElementById('timeGreeting');
+    if (el) el.innerHTML = `${g}, <span id="userFirst">${name}</span>`;
+  }
+
+  /* ====================== PROFILE SAVE ====================== */
+  saveProfile.addEventListener('click', async () => {
+    const newName = editUsername.value.trim();
+    if (!newName) return showToast('Username required', 'error');
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ username: newName, profile_complete: 50 })
+      .eq('id', (await supabase.auth.getUser()).data.user.id);
+
+    if (error) { showToast(error.message, 'error'); return; }
+    showToast('Profile updated', 'success');
+    loadUserData();
+  });
+
+  editAvatarBtn.addEventListener('click', async () => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop();
+      const fileName = `${crypto.randomUUID?.() || Date.now()}.${ext}`;
+
+      const { error } = await supabase.storage.from('avatars').upload(fileName, file);
+      if (error) { showToast('Upload failed', 'error'); return; }
+
+      const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      await supabase.from('profiles')
+        .update({ avatar_url: data.publicUrl })
+        .eq('id', (await supabase.auth.getUser()).data.user.id);
+
+      userAvatar.src = data.publicUrl;
+      showToast('Avatar updated', 'success');
+    };
+    input.click();
+  });
+
+  
+  /* ====================== WALLET & ACTIONS ====================== */
+  walletToggle.addEventListener('click', toggleBalance);
+  currencySelect.addEventListener('change', updateBalance);
+
+  async function needsVerification() {
+    const { data: { user } } = await supabase.auth.getUser();
+    return !user?.email_confirmed_at;
+  }
+
+  async function needsCardActivation() {
+    const { data } = await supabase.from('profiles').select('card_activated').eq('id', (await supabase.auth.getUser()).data.user.id).single();
+    return !data?.card_activated;
+  }
+
+  async function handleWalletAction() {
+    if (await needsVerification()) return notVerifiedModal.classList.add('active');
+    if (await needsCardActivation()) return activateModal.classList.add('active');
+    showToast('Action initiated (demo)', 'success');
+  }
+  withdrawBtn.addEventListener('click', handleWalletAction);
+  depositBtn.addEventListener('click', handleWalletAction);
+  atmBtn.addEventListener('click', handleWalletAction);
+  addBankBtn.addEventListener('click', async () => {
+    if (await needsVerification()) return notVerifiedModal.classList.add('active');
+    showToast('Bank linking coming soon', 'info');
+  });
+
+  closeNotVerified.addEventListener('click', () => notVerifiedModal.classList.remove('active'));
+  cancelActivate.addEventListener('click', () => activateModal.classList.remove('active'));
+  activateCard.addEventListener('click', async () => {
+    await supabase.from('profiles')
+      .update({ card_activated: true })
+      .eq('id', (await supabase.auth.getUser()).data.user.id);
+    activateModal.classList.remove('active');
+    window.location.href = 'card.html';
+  });
+
+  /* ====================== CRYPTO ====================== */
+  document.querySelectorAll('.crypto-item').forEach(item => {
+    item.addEventListener('click', async () => {
+      if (await needsCardActivation()) return cryptoAccessModal.classList.add('active');
+      showToast('Crypto conversion initiated', 'success');
+    });
+  });
+  cancelCryptoAccess.addEventListener('click', () => cryptoAccessModal.classList.remove('active'));
+  goToCards.addEventListener('click', () => { cryptoAccessModal.classList.remove('active'); window.location.href = 'card.html'; });
+
+  /* ====================== OVERLAY ====================== */
+  function openOverlay(html) {
+    overlayContent.innerHTML = html;
+    translatePage(); 
+    if (typeof feather !== 'undefined') feather.replace();
+    overlay.classList.add('active');
+  }
+  document.getElementById('showPersonalInfo').addEventListener('click', () => {
+    if (!userProfile) return showToast('Loading...', 'info');
+    openOverlay(`
+      <h3>Personal Information</h3>
+      <p><strong data-t="info.name">Full Name:</strong> ${userProfile.full_name || '—'}</p>
+      <p><strong data-t="info.email">Email:</strong> ${userProfile.email || '—'}</p>
+      <p><strong data-t="info.phone">Phone:</strong> ${userProfile.phone || '—'}</p>
+      <p><strong data-t="info.address">Address:</strong> ${userProfile.address || '—'}</p>
+    `);
+  });
+  overlayClose.addEventListener('click', () => overlay.classList.remove('active'));
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('active'); });
+
+  /* ====================== PIN & HELP ====================== */
+  resetPinBtn.addEventListener('click', async () => {
+    if (await needsVerification()) return notVerifiedModal.classList.add('active');
+    const p = prompt('Enter new 4-digit PIN:');
+    if (p && p.length === 4 && !isNaN(p)) showToast('PIN set (demo)', 'success');
+    else if (p) showToast('Invalid PIN', 'error');
+  });
+  howToUseCard.addEventListener('click', () => howToModal.classList.add('active'));
+  closeHowTo.addEventListener('click', () => howToModal.classList.remove('active'));
+  verifyAccountBtn.addEventListener('click', () => window.location.href = 'verification.html');
+
+  /* ====================== SIGN OUT ====================== */
+  signoutBtn.addEventListener('click', e => { e.preventDefault(); signoutModal.classList.add('active'); });
+  cancelSignout.addEventListener('click', () => signoutModal.classList.remove('active'));
+  confirmSignout.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.href = 'auth.html';
+  });
+  signoutModal.addEventListener('click', e => { if (e.target === signoutModal) signoutModal.classList.remove('active'); });
+
+  /* ====================== CRYPTO PRICES ====================== */
+  async function updateCryptoValues(amount, cur) {
+    const items = document.querySelectorAll('.crypto-item');
+    items.forEach(i => i.classList.add('loading'));
+    const CACHE_KEY = 'nef_crypto_cache';
+    const CACHE_TTL = 5 * 60 * 1000;
+    const ids = 'bitcoin,ethereum,tether,binancecoin';
+
+    const getCache = () => {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const { data, ts } = JSON.parse(raw);
+      return Date.now() - ts < CACHE_TTL ? data : null;
+    };
+    const setCache = d => localStorage.setItem(CACHE_KEY, JSON.stringify({ data: d, ts: Date.now() }));
+
+    const cached = getCache();
+    if (cached) renderCrypto(cached, amount, cur, items);
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const res = await fetch(
+        `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timeout);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setCache(data);
+      renderCrypto(data, amount, cur, items);
+    } catch (err) {
+      if (!cached) {
+        items.forEach(i => { const v = i.querySelector('.crypto-value'); v.textContent = 'N/A'; v.style.color = 'var(--danger)'; });
+        showToast('Crypto prices unavailable.', 'warning');
+      } else {
+        showToast('Using cached prices.', 'warning');
+      }
+    } finally {
+      setTimeout(() => items.forEach(i => i.classList.remove('loading')), 500);
+    }
+  }
+
+  function renderCrypto(data, amount, cur, items) {
+    const base = Number(amount) || 0;
+    const rate = rates[cur] || 1;
+    const balance = cur === 'USD' ? base : base / rate;
+
+    document.getElementById('btcValue').textContent = `${(balance / data.bitcoin.usd).toFixed(6)} BTC`;
+    document.getElementById('ethValue').textContent = `${(balance / data.ethereum.usd).toFixed(6)} ETH`;
+    document.getElementById('usdtValue').textContent = `${balance.toFixed(2)} USDT`;
+    document.getElementById('bnbValue').textContent = `${(balance / data.binancecoin.usd).toFixed(6)} BNB`;
+
+    const trends = { bitcoin: data.bitcoin.usd_24h_change, ethereum: data.ethereum.usd_24h_change, tether: 0, binancecoin: data.binancecoin.usd_24h_change };
+    Object.entries(trends).forEach(([coin, change]) => {
+      const el = document.querySelector(`[data-crypto="${coin}"] .crypto-trend`);
+      if (el) {
+        el.textContent = `${change > 0 ? '+' : ''}${change.toFixed(1)}%`;
+        el.className = 'crypto-trend';
+        if (change > 0) el.classList.add('up');
+        else if (change < 0) el.classList.add('down');
+      }
+    });
+    items.forEach(i => i.classList.remove('loading'));
+  }
+
+  /* ====================== RANK, THEME, COUNTDOWN ====================== */
+  const badge = document.getElementById("rankBadge");
+  function setRank(s){
+    if(s<40){badge.className="rank-badge badge-bronze";badge.innerHTML="Bronze";}
+    else if(s<70){badge.className="rank-badge badge-silver";badge.innerHTML="Silver";}
+    else if(s<90){badge.className="rank-badge badge-gold";badge.innerHTML="Gold";}
+    else if(s<98){badge.className="rank-badge badge-diamond";badge.innerHTML="Diamond";}
+    else{badge.className="rank-badge badge-elite";badge.innerHTML="Royal Elite";}
+  }
+  setRank(60);
+
+  const themes=["gold","galaxy","rose","gamer"]; let i=0;
+  function switchTheme(){ i=(i+1)%themes.length; document.documentElement.setAttribute("data-theme",themes[i]); }
+
+  const cd = document.getElementById("cd");
+  const STORAGE_KEY = "nefCountdownEnd";
+  let end = localStorage.getItem(STORAGE_KEY);
+  if (!end) { end = Date.now() + 3*24*60*60*1000; localStorage.setItem(STORAGE_KEY, end); } else end = parseInt(end);
+  function updateCountdown(){
+    let t = end - Date.now();
+    if (t <= 0) { cd.textContent = "Time Expired"; return; }
+    const d = Math.floor(t/(24*60*60*1000));
+    const h = Math.floor((t%(24*60*60*1000))/(60*60*1000));
+    const m = Math.floor((t%(60*60*1000))/(60*1000));
+    const s = Math.floor((t%(60*1000))/1000);
+    cd.textContent = `${d}d ${h}h ${m}m ${s}s`;
+  }
+  updateCountdown(); setInterval(updateCountdown,1000);
+
+  /* ====================== SIDEBAR & HOME TOGGLE ====================== */
+  const openSidebar = () => { if (!sidebar.classList.contains('hidden')) sidebar.classList.add('open'); };
+  const closeSidebarFn = () => sidebar.classList.remove('open');
+  hamburger.addEventListener('click', openSidebar);
+  topHamburger.addEventListener('click', openSidebar);
+  closeSidebar.addEventListener('click', closeSidebarFn);
+  document.addEventListener('click', e => {
+    if (window.innerWidth < 900 && sidebar.classList.contains('open') &&
+        !sidebar.contains(e.target) && e.target !== hamburger && e.target !== topHamburger) closeSidebarFn();
+  });
+
+  let homeHidden = true;
+  homeToggle.addEventListener('click', () => {
+    homeHidden = !homeHidden;
+    const i = homeToggle.querySelector('i');
+    if (homeHidden) { homeAmount.textContent = '••••••'; i.classList.replace('fa-eye-slash','fa-eye'); }
+    else { homeAmount.textContent = '$80,000'; i.classList.replace('fa-eye','fa-eye-slash'); }
+  });
+
+  /* ====================== WELCOME MESSAGE ====================== */
+  let welcomeShown = localStorage.getItem('nef_welcome_seen') === 'true';
+  if (!welcomeShown) { notificationCount.style.display='flex'; notificationBell.style.animation='shake 2s infinite'; }
+  else { notificationCount.style.display='none'; notificationBell.style.animation='none'; }
+
+  notificationBell.addEventListener('click', e => {
+    e.stopPropagation();
+    if (welcomeShown) return;
+    messageOverlay.classList.add('show');
+    appMain.style.filter = 'blur(8px)'; sidebar.style.filter = 'blur(8px)';
+    document.body.style.overflow = 'hidden';
+  });
+  closeMessage.addEventListener('click', () => {
+    messageOverlay.classList.remove('show');
+    appMain.style.filter=''; sidebar.style.filter=''; document.body.style.overflow='';
+    localStorage.setItem('nef_welcome_seen','true'); welcomeShown=true;
+    notificationCount.style.display='none'; notificationBell.style.animation='none';
+  });
+  messageOverlay.addEventListener('click', e => { if (e.target===messageOverlay) closeMessage.click(); });
+
+  /* ====================== INIT ====================== */
+  (async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { window.location.href = 'auth.html'; return; }
+
+    syncLangSelectors();
+    translatePage();
+    updateBalance();
+    await loadUserData();
+    if (typeof feather !== 'undefined') feather.replace();
+    showNotifications();
+
+    updateCryptoValues(baseBalance, 'USD');
+    setInterval(() => updateCryptoValues(baseBalance, currencySelect.value), 30000);
+  })();
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.style.scrollBehavior = 'auto';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>National Empower Fund | Official Federal Assistance Portal</title>
+    <meta name="description" content="Connect with verified federal programs through the National Empower Fund. Access staff directory, eligibility guidance, and secure application support.">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Sans+Pro:wght@300;400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-dark: #1e40af;
+            --secondary: #10b981;
+            --nef-blue: #002868;
+            --nef-light: #f4f8ff;
+            --nef-accent: #0065ff;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --radius: 0.75rem;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Source Sans Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: var(--gray-800);
+            background-color: #FCFEFF;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Merriweather', serif;
+            color: var(--gray-900);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        /* Legal Content Styling */
+        .legal-content {
+            background: white;
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 2rem;
+            border: 1px solid var(--gray-200);
+        }
+
+        .legal-content h3 {
+            margin: 1.75rem 0 1rem;
+            color: var(--nef-blue);
+            font-size: 1.35rem;
+        }
+
+        .legal-content p, .legal-content ul {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            color: var(--gray-700);
+        }
+
+        .legal-content ul {
+            padding-left: 1.5rem;
+        }
+
+        .legal-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .legal-content a {
+            color: var(--nef-accent);
+            text-decoration: underline;
+        }
+
+        .legal-content a:hover {
+            opacity: 0.8;
+        }
+
+        /* ===== U.S. Government Header ===== */
+        .gov-header {
+            background: #fff;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #000;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .gov-tag {
+            margin-bottom: 6px;
+        }
+
+        .faq {
+            position: relative;
+        }
+
+        .question {
+            background: none;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #000;
+        }
+
+        .question i {
+            transition: transform 0.3s ease;
+        }
+
+        .answer {
+            display: none;
+            background: #fff;
+            padding: 16px;
+            border-left: 4px solid var(--nef-accent);
+            margin-top: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .answer.show {
+            display: block;
+        }
+
+        .close-btn {
+            position: absolute;
+            right: 12px;
+            top: 28px;
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        .bank {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+            align-items: flex-start;
+        }
+
+        .bank i {
+            font-size: 22px;
+            color: var(--nef-accent);
+        }
+
+        .gov h3 {
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .gov span {
+            font-weight: bold;
+            color: var(--nef-accent);
+        }
+
+        /* ===== NEF Topbar ===== */
+        .nef-topbar {
+            position: sticky;
+            top: 0;
+            background: var(--nef-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 18px;
+            border-bottom: 1px solid #d5e3ff;
+            z-index: 200;
+        }
+
+        .nef-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nef-logo {
+            height: 60px;
+            width: auto;
+        }
+
+        .nef-name {
+            font-weight: 400;
+            font-size: 15px;
+            color: var(--nef-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .nef-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nef-icon i {
+            font-size: 20px;
+            color: #0058b4;
+            transition: transform .12s ease, opacity .12s ease;
+        }
+
+        .nef-icon:hover i {
+            transform: translateY(-1px);
+            opacity: .85;
+        }
+
+        .nef-menu {
+            background: transparent;
+            border: 1.5px solid #0058b4;
+            width: 42px;
+            height: 30px;
+            padding: 6px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .nef-menu .bar {
+            display: block;
+            width: 18px;
+            height: 2px;
+            border-radius: 2px;
+            background: #0058b4;
+            transition: transform .33s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+        }
+
+        .nef-menu.active .bar:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+        .nef-menu.active .bar:nth-child(2) { opacity: 0; transform: scale(0.9); }
+        .nef-menu.active .bar:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+        /* Mobile Menu */
+        .nef-mobile-menu {
+            position: fixed;
+            top: 0;
+            right: -390px;
+            width: 340px;
+            height: 100vh;
+            background: var(--nef-blue);
+            color: #fff;
+            padding: 18px;
+            transition: right .35s ease;
+            z-index: 1100;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: -8px 0 20px rgba(0,0,0,0.25);
+        }
+
+        .nef-mobile-menu.open { right: 0; }
+
+        .mobile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mobile-logo { height: 40px; }
+        .close-mobile { background: none; border: none; color: #fff; font-size: 30px; cursor: pointer; }
+
+        .mobile-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .mobile-links a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 17px;
+            padding: 6px 0;
+            display: block;
+            transition: transform .12s ease, opacity .12s ease;
+        }
+
+        .mobile-links a:hover {
+            color: #FFE800;
+            transform: translateX(12px);
+        }
+
+        .menu-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1050;
+        }
+
+        .menu-overlay.show { display: block; }
+
+        @keyframes linkIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nef-mobile-menu.open .mobile-links a {
+            opacity: 0;
+            transform: translateY(6px);
+            animation: linkIn .45s ease forwards;
+        }
+
+        .nef-mobile-menu.open .mobile-links a:nth-child(1) { animation-delay: .06s; }
+        .nef-mobile-menu.open .mobile-links a:nth-child(2) { animation-delay: .09s; }
+        .nef-mobile-menu.open .mobile-links a:nth-child(3) { animation-delay: .12s; }
+        .nef-mobile-menu.open .mobile-links a:nth-child(4) { animation-delay: .15s; }
+        .nef-mobile-menu.open .mobile-links a:nth-child(5) { animation-delay: .18s; }
+        .nef-mobile-menu.open .mobile-links a:nth-child(6) { animation-delay: .21s; }
+
+        /* Hero */
+        .hero {
+            background: linear-gradient(135deg, var(--nef-blue) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 5rem 0;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            max-width: 800px;
+            margin: 0 auto 2rem;
+            opacity: 0.9;
+        }
+
+        .hero .btn {
+            background: white;
+            color: var(--primary);
+            padding: 0.75rem 2rem;
+            border-radius: var(--radius);
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+        }
+
+        .hero .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Sections */
+        section {
+            padding: 4rem 0;
+        }
+
+        .section-title {
+            font-size: 2.25rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 3rem;
+            color: var(--gray-900);
+        }
+
+        .section-subtitle {
+            font-size: 1.125rem;
+            color: var(--gray-600);
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 3rem;
+        }
+
+        /* NEF Info */
+        .nef-info {
+            background: var(--gray-50);
+            padding: 3rem;
+            border-radius: var(--radius);
+            margin: 2rem 0;
+            border: 1px solid var(--gray-200);
+        }
+
+        .nef-info h3 {
+            font-size: 1.5rem;
+            margin: 1.5rem 0 1rem;
+            color: var(--nef-blue);
+        }
+
+        .nef-info ul {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .nef-info li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Steps */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .step {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s;
+        }
+
+        .step:hover {
+            transform: translateY(-4px);
+        }
+
+        .step-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--nef-accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2rem;
+        }
+
+        /* Agency Grid */
+        .agency-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .agency-card {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s;
+        }
+
+        .agency-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-4px);
+        }
+
+        .agency-header {
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .staff-list {
+            padding: 1.5rem;
+        }
+
+        .staff-member {
+            display: flex;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .staff-member:last-child {
+            border-bottom: none;
+        }
+
+        .staff-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 1rem;
+            border: 3px solid var(--gray-200);
+        }
+
+        .staff-info h4 {
+            font-size: 1.125rem;
+            margin-bottom: 0.25rem;
+            color: var(--gray-900);
+        }
+
+        .staff-info .role {
+            color: var(--primary);
+            font-weight: 500;
+            font-size: 0.9375rem;
+        }
+
+        .staff-info .contact {
+            color: var(--gray-600);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Testimonials */
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .testimonial-card {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .testimonial-card img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 auto 1rem;
+            border: 3px solid var(--gray-200);
+        }
+
+        .testimonial-card p {
+            font-style: italic;
+            margin-bottom: 1rem;
+            color: var(--gray-700);
+        }
+
+        /* Timeline & Tools */
+        .history-timeline {
+            max-width: 800px;
+            margin: 3rem auto;
+            position: relative;
+        }
+
+        .timeline-item {
+            display: flex;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 40px;
+            top: 60px;
+            bottom: -3rem;
+            width: 2px;
+            background: var(--gray-300);
+        }
+
+        .timeline-item:last-child::before {
+            display: none;
+        }
+
+        .timeline-date {
+            min-width: 120px;
+            background: var(--nef-accent);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            text-align: center;
+            margin-right: 2rem;
+            align-self: flex-start;
+        }
+
+        .timeline-content {
+            flex: 1;
+            background: white;
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .tool-card {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .tool-card:hover {
+            border-color: var(--nef-accent);
+            box-shadow: var(--shadow-md);
+        }
+
+        .tool-icon {
+            font-size: 2.5rem;
+            color: var(--nef-accent);
+            margin-bottom: 1rem;
+        }
+  .carousel-container {
+      overflow: hidden;
+      max-width: 100%;
+      margin: 16px auto;
+      border-radius: 12px;
+    }
+    .carousel-track {
+      display: flex;
+      width: 400%;
+      animation: slide 12s infinite linear;
+    }
+    .bank-slide {
+      flex: 0 0 25%;
+      padding: 0 8px;
+    }
+    .bank-slide img {
+     
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    @keyframes slide {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-25%); }
+      50% { transform: translateX(-50%); }
+      75% { transform: translateX(-75%); }
+      100% { transform: translateX(0); }
+    }
+
+    .carousel-track {
+      display: flex;
+      width: 400%;
+      animation: slide 12s infinite linear;
+    }
+ 
+    .bank-slide img {
+      width: 100%;
+      height: 200px;
+      border-radius: 8px;
+      background: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    @keyframes slide {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-25%); }
+      50% { transform: translateX(-50%); }
+      75% { transform: translateX(-75%); }
+      100% { transform: translateX(0); }
+    }
+
+        /* Footer */
+        .nef-footer {
+            background: #0b1b3f;
+            color: #fff;
+            padding: 50px 20px 20px;
+            margin-top: 4rem;
+        }
+
+        .footer-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 35px;
+            max-width: 1200px;
+            margin: auto;
+            border-bottom: 1px solid rgba(255,255,255,.15);
+            padding-bottom: 25px;
+        }
+
+        .footer-brand img {
+            width: 90px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .footer-brand p {
+            font-size: 14px;
+            color: #dfe6ff;
+            max-width: 200px;
+        }
+
+        .footer-section h3 {
+            margin-bottom: 8px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .footer-section p {
+            font-size: 14px;
+            color: #cdd9ff;
+            margin: 4px 0;
+        }
+
+        .social-links a {
+            font-size: 18px;
+            margin-right: 12px;
+            color: #dfe6ff;
+            transition: .2s;
+        }
+
+        .social-links a:hover {
+            opacity: .7;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .footer-bottom p {
+            padding-top: 20px;
+            font-size: 13px;
+            color: #bfc9e9;
+        }
+
+        .footer-bottom .disclaimer {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #9fb1df;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.25rem; }
+            .nef-topbar { padding: 10px 14px; }
+            .nef-logo { height: 50px; }
+            .timeline-item { flex-direction: column; }
+            .timeline-date { margin-bottom: 1rem; align-self: auto; }
+            .timeline-item::before { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- U.S. Government Header -->
+    <header class="gov-header">
+        <p class="gov-tag">An official website of the United States Government</p>
+        <div class="faq">
+            <button class="question" aria-expanded="false">
+                Here's how you know
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="answer">
+                <button class="close-btn" aria-label="Close">×</button>
+                <div class="bank">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <div class="gov">
+                        <h3>Official websites use .gov</h3>
+                        <p>A <span>.gov</span> website belongs to an official government organization in the United States.</p>
+                    </div>
+                </div>
+                <div class="bank">
+                    <i class="fa-solid fa-lock"></i>
+                    <div class="gov">
+                        <h3>Secure .gov websites use HTTPS</h3>
+                        <p>A <span>lock (<i class="fa-solid fa-lock"></i>) or HTTPS://</span> means you’ve safely connected to a .gov website.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NEF Topbar -->
+    <section class="nef-topbar">
+        <div class="nef-brand">
+            <img src="badge.png" alt="NEF Logo" class="nef-logo">
+            <span class="nef-name">National Empower Fund</span>
+        </div>
+        <div class="nef-actions">
+            <a href="live-chat.html" class="nef-icon" aria-label="Live Chat">
+                <i class="fa-regular fa-comment-dots"></i>
+            </a>
+            <a href="tel:+18005550123" class="nef-icon" aria-label="Call +1 (800) 555-0123">
+                <i class="fa-solid fa-phone"></i>
+            </a>
+            <button class="nef-menu" id="nefMenuBtn" Aria-label="Open menu" aria-expanded="false" aria-controls="nefMobileMenu">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Mobile Menu -->
+    <div class="menu-overlay" id="menuOverlay"></div>
+    <nav class="nef-mobile-menu" id="nefMobileMenu">
+        <div class="mobile-header">
+            <img src="badge.png" alt="NEF Logo" class="mobile-logo">
+            <button class="close-mobile" id="closeMobile">×</button>
+        </div>
+        <ul class="mobile-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="#eligibility">Eligibility</a></li>
+            <li><a href="#programs">Programs</a></li>
+            <li><a href="#apply">Apply Now</a></li>
+            <li><a href="#agencies">Staff Directory</a></li>
+            <li><a href="#testimonials">Testimonials</a></li>
+            <li><a href="#management-tools">Tools</a></li>
+            <li><a href="#terms-content">Terms</a></li>
+            <li><a href="#privacy-content">Privacy</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero" id="home">
+        <div class="container">
+            <h1>National Empower Fund</h1>
+            <p>The National Empower Fund (NEF) helps individuals, families, and communities connect with verified federal assistance opportunities. We guide applicants through eligibility, documentation, and support options.</p>
+       <img src="./IMG_1426.jpeg" alt="Wells Fargo" style="width: 350px; height:200px; border-radius: 12px; margin: 10px 20px;">
+        </div>
+    </section>
+
+    <!-- Eligibility -->
+    <section id="eligibility">
+        <div class="container">
+            <h2 class="section-title">Who May Qualify</h2>
+            <div class="nef-info">
+                <ul>
+                    <li>U.S. citizens or legal residents</li>
+                    <li>Adults 18 years and older</li>
+                    <li>Individuals & families with financial need</li>
+                    <li>Students, job seekers & small business starters</li>
+                    <li>Seniors, veterans & single parents</li>
+                </ul>
+                <p><strong>Eligibility may vary</strong> depending on federal program requirements. NEF provides guidance but does not guarantee approval or funding outcomes.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Programs -->
+    <section id="programs" style="background: var(--gray-50);">
+        <div class="container">
+            <h2 class="section-title">Programs Supported</h2>
+            <div class="nef-info">
+                <ul>
+                    <li>Family support & financial assistance</li>
+                    <li>Housing & rental support</li>
+                    <li>Education & training aid</li>
+                    <li>Healthcare & medical support</li>
+                    <li>Small business & entrepreneurship</li>
+                    <li>Emergency & community assistance</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- How to Apply -->
+    <section id="apply">
+        <div class="container">
+            <h2 class="section-title">How to Apply Through NEF</h2>
+            <p class="section-subtitle">Follow these steps to begin your secure application.</p>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-user-plus"></i></div>
+                    <h3>1. Sign Up</h3>
+                    <p>Create your secure NEF account on our portal.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-clipboard-check"></i></div>
+                    <h3>2. Apply</h3>
+                    <p>Submit accurate details and select your program.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-upload"></i></div>
+                    <h3>3. Upload Docs</h3>
+                    <p>Provide required supporting documents securely.</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon"><i class="fas fa-chart-line"></i></div>
+                    <h3>4. Track Status</h3>
+                    <p>Monitor progress in your NEF dashboard.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Full Agency & Staff Directory -->
+    <section id="agencies" style="background: var(--gray-50);">
+        <div class="container">
+            <h2 class="section-title">Agency & Staff Directory</h2>
+            <p class="section-subtitle">Browse all registered agencies and view authorized personnel with verified photos and contact details.</p>
+
+            <div class="agency-grid">
+                <!-- Agency 1 -->
+                <div class="agency-card">
+                    <div class="agency-header">
+                        <h3>Department of Health Services</h3>
+                        <p>Public Health & Medical Administration</p>
+                    </div>
+                    <div class="staff-list">
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Dr. Sarah Chen" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Dr. Sarah Chen</h4>
+                                <div class="role">Chief Medical Officer</div>
+                                <div class="contact">sarah.chen@health.gov | Ext. 301</div>
+                            </div>
+                        </div>
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Michael Torres" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Michael Torres</h4>
+                                <div class="role">Director of Operations</div>
+                                <div class="contact">m.torres@health.gov | Ext. 305</div>
+                            </div>
+                        </div>
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/women/68.jpg" alt="Linda Patel" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Linda Patel</h4>
+                                <div class="role">Public Health Coordinator</div>
+                                <div class="contact">l.patel@health.gov | Ext. 312</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agency 2 -->
+                <div class="agency-card">
+                    <div class="agency-header">
+                        <h3>Department of Transportation</h3>
+                        <p>Infrastructure & Mobility</p>
+                    </div>
+                    <div class="staff-list">
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="James Rodriguez" class="staff-img">
+                            <div class="staff-info">
+                                <h4>James Rodriguez</h4>
+                                <div class="role">Commissioner</div>
+                                <div class="contact">j.rodriguez@dot.gov | Ext. 201</div>
+                            </div>
+                        </div>
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/women/22.jpg" alt="Emily Watson" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Emily Watson</h4>
+                                <div class="role">Chief Engineer</div>
+                                <div class="contact">e.watson@dot.gov | Ext. 208</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agency 3 -->
+                <div class="agency-card">
+                    <div class="agency-header">
+                        <h3>Environmental Protection Agency</h3>
+                        <p>Sustainability & Conservation</p>
+                    </div>
+                    <div class="staff-list">
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/men/82.jpg" alt="Robert Kim" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Robert Kim</h4>
+                                <div class="role">Director</div>
+                                <div class="contact">r.kim@epa.gov | Ext. 401</div>
+                            </div>
+                        </div>
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/women/55.jpg" alt="Jessica Morales" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Jessica Morales</h4>
+                                <div class="role">Senior Environmental Scientist</div>
+                                <div class="contact">j.morales@epa.gov | Ext. 415</div>
+                            </div>
+                        </div>
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/men/28.jpg" alt="David Park" class="staff-img">
+                            <div class="staff-info">
+                                <h4>David Park</h4>
+                                <div class="role">Policy Advisor</div>
+                                <div class="contact">d.park@epa.gov | Ext. 420</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agency 4 -->
+                <div class="agency-card">
+                    <div class="agency-header">
+                        <h3>Department of Education</h3>
+                        <p>Learning & Development</p>
+                    </div>
+                    <div class="staff-list">
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/women/33.jpg" alt="Dr. Amanda Lee" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Dr. Amanda Lee</h4>
+                                <div class="role">Superintendent</div>
+                                <div class="contact">a.lee@education.gov | Ext. 501</div>
+                            </div>
+                        </div>
+                        <div class="staff-member">
+                            <img src="https://randomuser.me/api/portraits/men/67.jpg" alt="Thomas Grant" class="staff-img">
+                            <div class="staff-info">
+                                <h4>Thomas Grant</h4>
+                                <div class="role">Curriculum Director</div>
+                                <div class="contact">t.grant@education.gov | Ext. 510</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section id="testimonials">
+        <div class="container">
+            <h2 class="section-title">What Our Applicants Say</h2>
+            <p class="section-subtitle">Real stories from individuals and families who accessed federal support through NEF.</p>
+
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="Maria Lopez">
+                    <p>"NEF made applying for housing assistance so simple. I got approved in just 10 days!"</p>
+                    <h4>Maria Lopez</h4>
+                    <p>Single Mother, Chicago, IL</p>
+                </div>
+                <div class="testimonial-card">
+                    <img src="https://randomuser.me/api/portraits/men/75.jpg" alt="James Carter">
+                    <p>"As a veteran, I was lost in the system. NEF connected me to benefits I didn’t even know existed."</p>
+                    <h4>James Carter</h4>
+                    <p>U.S. Army Veteran, Atlanta, GA</p>
+                </div>
+                <div class="testimonial-card">
+                    <img src="https://randomuser.me/api/portraits/women/29.jpg" alt="Sofia Ramirez">
+                    <p>"Thanks to NEF, I received tuition assistance and finished my nursing degree on time."</p>
+                    <h4>Sofia Ramirez</h4>
+                    <p>First-Generation Student, Miami, FL</p>
+                </div>
+            </div>
+        </div>
+    </section>
+        <div class="carousel-container">
+        <div class="carousel-track" id="bankTrack">
+            <div class="bank-slide"><img src="./IMG_1501.png" alt="Chase"></div>
+            <div class="bank-slide"><img src="./IMG_1498.jpeg" alt="Wells Fargo"></div>
+            <div class="bank-slide"><img src="./IMG_1496.jpeg" alt="Bank of America"></div>
+            <div class="bank-slide"><img src="./IMG_1461.jpeg" alt="Citi"></div>
+        </div>
+    </div>
+
+    <!-- Management & Tools -->
+    <section id="management-tools" style="background: var(--gray-50);">
+        <div class="container">
+            <h2 class="section-title">Management & Verification Tools</h2>
+            <p class="section-subtitle">Secure, transparent systems ensure integrity and efficiency in federal program delivery.</p>
+
+            <div class="history-timeline">
+                <div class="timeline-item">
+                    <div class="timeline-date">2023</div>
+                    <div class="timeline-content">
+                        <h3>NEF Portal Launch</h3>
+                        <p>Secure online platform introduced for applicant tracking and program eligibility screening.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-date">2024</div>
+                    <div class="timeline-content">
+                        <h3>Biometric Verification</h3>
+                        <p>Integrated facial recognition and document validation for fraud prevention.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-date">2025</div>
+                    <div class="timeline-content">
+                        <h3>AI-Powered Matching</h3>
+                        <p>Automated system matches applicants to 50+ federal programs in real time.</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="text-align: center; margin: 4rem 0 2rem; color: var(--gray-900);">Security & Management Tools</h3>
+            <div class="tools-grid">
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="fas fa-shield-alt"></i></div>
+                    <h4>End-to-End Encryption</h4>
+                    <p>All applications protected with 256-bit AES encryption</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="fas fa-fingerprint"></i></div>
+                    <h4>Identity Verification</h4>
+                    <p>Multi-factor authentication and document scanning</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="fas fa-robot"></i></div>
+                    <h4>AI Eligibility Engine</h4>
+                    <p>Instant program matching with 98% accuracy</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon"><i class="fas fa-chart-line"></i></div>
+                    <h4>Real-Time Dashboard</h4>
+                    <p>Track application status and approval timeline</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === TERMS & PRIVACY SECTION === -->
+    <section id="legal" style="background: var(--gray-50);">
+        <div class="container">
+            <h2 class="section-title">Legal & Privacy</h2>
+            <p style="text-align: center; color: var(--gray-600); margin-bottom: 2rem;">
+                <a href="#terms-content">Terms of Service</a> • <a href="#privacy-content">Privacy Policy</a>
+            </p>
+
+            <!-- Terms & Conditions -->
+            <section id="terms-content">
+                <div class="legal-content">
+                    <h2>Terms and Conditions</h2>
+                    <p><strong>Last Updated: November 9, 2025</strong></p>
+                    
+                    <h3>1. Acceptance of Terms</h3>
+                    <p>By accessing or using NEF.gov ("the Service"), you agree to be bound by these Terms and Conditions. If you do not agree, you may not access the Service.</p>
+
+                    <h3>2. Use of Information</h3>
+                    <p>The information provided is for official identification and verification purposes only. You may not:</p>
+                    <ul>
+                        <li>Use staff photos for commercial purposes</li>
+                        <li>Attempt to contact personnel for unsolicited marketing</li>
+                        <li>Harvest or scrape data automatically</li>
+                        <li>Misrepresent your identity when contacting staff</li>
+                    </ul>
+
+                    <h3>3. Accuracy & Updates</h3>
+                    <p>We strive to maintain accurate information but make no guarantees. Staff changes may take up to 24 hours to reflect. Report discrepancies to <a href="mailto:support@agencyhub.gov">support@agencyhub.gov</a>.</p>
+
+                    <h3>4. Security</h3>
+                    <p>This site uses HTTPS encryption. Do not share verification links or attempt to bypass security measures.</p>
+
+                    <h3>5. Limitation of Liability</h3>
+                    <p>The government is not liable for damages resulting from misuse of this directory or reliance on outdated information.</p>
+
+                    <h3>6. Governing Law</h3>
+                    <p>These terms are governed by federal law. Disputes must be filed in the appropriate federal court.</p>
+
+                    <h3>7. Changes to Terms</h3>
+                    <p>We may update these terms. Continued use constitutes acceptance of changes.</p>
+                </div>
+            </section>
+
+            <!-- Privacy Policy -->
+            <section id="privacy-content">
+                <div class="legal-content">
+                    <h2>Privacy Policy</h2>
+                    <p><strong>Effective: November 9, 2025</strong></p>
+
+                    <h3>1. Information We Collect</h3>
+                    <p>We collect only necessary data:</p>
+                    <ul>
+                        <li><strong>Staff Data:</strong> Name, photo, title, agency, contact extension (public)</li>
+                        <li><strong>Usage Data:</strong> IP address, browser, pages visited (anonymous analytics)</li>
+                        <li><strong>No Personal PII:</strong> We do not collect SSN, home address, or personal phone numbers</li>
+                    </ul>
+
+                    <h3>2. How We Use Data</h3>
+                    <ul>
+                        <li>Display verified staff information</li>
+                        <li>Improve site performance and security</li>
+                        <li>Detect and prevent fraud or abuse</li>
+                    </ul>
+
+                    <h3>3. Data Sharing</h3>
+                    <p>We do not sell data. Information may be shared with:</p>
+                    <ul>
+                        <li>Law enforcement for investigations</li>
+                        <li>Authorized government systems for verification</li>
+                    </ul>
+
+                    <h3>4. Cookies & Tracking</h3>
+                    <p>We use essential cookies for functionality. No third-party advertising cookies are used.</p>
+
+                    <h3>5. Data Retention</h3>
+                    <p>Staff records are removed within 30 days of employment termination.</p>
+
+                    <h3>6. Your Rights</h3>
+                    <p>Staff may request photo or information updates through their HR department. Public users have no data rights as no personal data is collected.</p>
+
+                    <h3>7. Security Measures</h3>
+                    <p>256-bit encryption, regular audits, and restricted access controls protect all data.</p>
+
+                    <h3>8. Contact</h3>
+                    <p>Privacy concerns: <a href="mailto:privacy@agencyhub.gov">privacy@agencyhub.gov</a></p>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <!-- NEF Footer -->
+    <footer class="nef-footer">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <img src="/palmpay/badge2.png" alt="NEF Logo">
+                <p>National Empower Fund (NEF)<br>Empowering Individuals • Supporting Communities</p>
+            </div>
+            <div class="footer-section" id="contact">
+                <h3 style="color: white;">Contact & Support</h3>
+                <p><strong>Phone:</strong> +1 (800) 452-8890</p>
+                <p><strong>Email:</strong> support@nef-help.org</p>
+                <p><strong>Hours:</strong> Mon–Fri • 9AM–6PM EST</p>
+            </div>
+            <div class="footer-section">
+                <h3 style="color: white;">Office Address</h3>
+                <p>Washington D.C. Support Office</p>
+                <p>600 Pennsylvania Avenue NW<br>Washington, DC 20580</p>
+            </div>
+            <div class="footer-section">
+                <h3 style="color:white;">Connect With Us</h3>
+                <div class="social-links">
+                    <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <a href="#terms-content" style="color:white; font-size: 16px; text-decoration: underline;">Terms & Privacy</a>
+            <p>© 2025 National Empower Fund. All rights reserved.</p>
+            <p class="disclaimer">
+                NEF is a private support organization and not a government agency. We provide guidance to help individuals access verified federal programs.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // FAQ Toggle
+        const questionBtn = document.querySelector('.question');
+        const answerBox = document.querySelector('.answer');
+        const closeBtn = document.querySelector('.close-btn');
+        const icon = document.querySelector('.question i');
+
+        questionBtn.addEventListener('click', () => {
+            const isOpen = answerBox.classList.toggle('show');
+            icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            questionBtn.setAttribute('aria-expanded', isOpen);
+        });
+
+        closeBtn.addEventListener('click', () => {
+            answerBox.classList.remove('show');
+            icon.style.transform = 'rotate(0deg)';
+            questionBtn.setAttribute('aria-expanded', false);
+        });
+
+        // Mobile Menu
+        const menuBtn = document.getElementById('nefMenuBtn');
+        const mobileMenu = document.getElementById('nefMobileMenu');
+        const closeMobile = document.getElementById('closeMobile');
+        const overlay = document.getElementById('menuOverlay');
+
+        menuBtn.addEventListener('click', () => {
+            const isOpen = mobileMenu.classList.toggle('open');
+            overlay.classList.toggle('show', isOpen);
+            menuBtn.classList.toggle('active', isOpen);
+            menuBtn.setAttribute('aria-expanded', isOpen);
+        });
+
+        closeMobile.addEventListener('click', () => {
+            mobileMenu.classList.remove('open');
+            overlay.classList.remove('show');
+            menuBtn.classList.remove('active');
+            menuBtn.setAttribute('aria-expanded', false);
+        });
+
+        overlay.addEventListener('click', () => {
+            mobileMenu.classList.remove('open');
+            overlay.classList.remove('show');
+            menuBtn.classList.remove('active');
+            menuBtn.setAttribute('aria-expanded', false);
+        });
+    </script>
+</body>
+</html>

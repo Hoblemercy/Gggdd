@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NEF Support – Live Chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
+
+  <style>
+    /* ────── SAME STYLES AS BEFORE (kept for brevity) ────── */
+    *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;}
+    :root{
+      --primary:#002b5c;--primary-light:#003b88;--success:#28a745;--danger:#c70000;
+      --gray:#e8e8e8;--light:#f7f9fc;--border:#ddd;--radius:12px;--shadow:0 4px 20px rgba(0,0,0,.15);
+    }
+    body{background:var(--light);display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;position:relative;}
+
+    #greetingScreen{
+      text-align:center;padding:2rem;max-width:380px;background:white;
+      border-radius:18px;box-shadow:var(--shadow);z-index:10;
+    }
+    #greetingScreen h2{color:var(--primary);margin-bottom:1rem;font-size:1.5rem;}
+    #greetingScreen p{color:#555;font-size:1rem;line-height:1.5;margin-bottom:1.5rem;}
+    #startChatBtn{
+      background:var(--primary);color:white;border:none;
+      padding:0.9rem 2rem;border-radius:50px;font-size:1rem;
+      font-weight:600;cursor:pointer;transition:.2s;box-shadow:0 4px 15px rgba(0,44,92,.3);
+    }
+    #startChatBtn:hover{background:var(--primary-light);transform:translateY(-2px);}
+
+    .chat-wrapper{
+      display:none;flex-direction:column;width:380px;height:580px;
+      background:white;border-radius:18px;box-shadow:var(--shadow);
+      overflow:hidden;position:relative;z-index:9;
+    }
+    header{
+      background:var(--primary);color:white;padding:14px;
+      display:flex;align-items:center;gap:8px;font-weight:600;
+    }
+    #unreadBadge{
+      margin-left:auto;background:var(--danger);color:#fff;
+      font-size:.65rem;font-weight:bold;padding:2px 6px;
+      border-radius:12px;min-width:18px;display:none;
+      animation:pulse 1.5s infinite;
+    }
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+
+    #messages{
+      flex:1;padding:12px 12px 80px 12px;overflow-y:auto;
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .msg-wrapper{display:flex;align-items:flex-end;gap:8px;max-width:85%;}
+    .msg-wrapper.user{flex-direction:row-reverse;}
+    .avatar{
+      width:34px;height:34px;border-radius:50%;
+      background:#dfe5ff;display:flex;align-items:center;
+      justify-content:center;font-size:16px;font-weight:700;color:var(--primary-light);
+    }
+    .msg{
+      padding:10px 14px;border-radius:12px;font-size:.9rem;
+      line-height:1.4;word-break:break-word;
+    }
+    .msg.user{background:var(--primary);color:white;}
+    .msg.agent{background:#f3f4ff;color:#0f1a60;}
+    .msg.system{
+      align-self:center;background:transparent;color:#777;
+      font-size:0.8rem;font-style:italic;padding:0.4rem 0.8rem;
+    }
+
+    #typingIndicator{
+      display:none;align-self:flex-start;
+      background:#f3f4ff;padding:10px 14px;border-radius:12px;
+      font-size:.8rem;color:#555;
+    }
+    .typing-dots span{
+      display:inline-block;width:6px;height:6px;
+      background:var(--primary-light);border-radius:50%;
+      margin:0 2px;animation:typingDot 1.4s infinite both;
+    }
+    .typing-dots span:nth-child(2){animation-delay:.2s;}
+    .typing-dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes typingDot{
+      0%,80%,100%{transform:scale(0.8);opacity:0.5}
+      40%{transform:scale(1.2);opacity:1}
+    }
+
+    .input-bar{
+      position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+      width:380px;background:white;padding:12px;
+      border-top:1px solid var(--border);box-shadow:0 -2px 10px rgba(0,0,0,.1);
+      display:flex;gap:8px;z-index:100;
+    }
+    .input-bar input{
+      flex:1;padding:10px;border:1px solid #d7dce9;
+      border-radius:12px;font-size:.9rem;outline:none;
+    }
+    .input-bar input:focus{border-color:var(--primary-light);}
+    .input-bar button{
+      width:42px;height:42px;border-radius:50%;border:none;
+      background:var(--primary-light);color:white;font-size:18px;
+      cursor:pointer;transition:.2s;
+    }
+    .input-bar button:hover{background:var(--primary);}
+
+    .suggest-box{
+      position:absolute;bottom:60px;left:14px;right:14px;
+      background:white;border:1px solid #d7dce9;border-radius:12px;
+      box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:9999999;
+      display:none;max-height:120px;overflow-y:auto;
+    }
+    .suggest-item{
+      padding:10px 12px;cursor:pointer;font-size:.9rem;
+    }
+    .suggest-item:hover{background:#f1f4ff;}
+
+    #inquiryForm{
+      display:none;background:white;padding:1.5rem;
+      border-radius:12px;box-shadow:var(--shadow);max-width:340px;
+      margin:1rem auto;text-align:center;
+    }
+    #inquiryForm input, #inquiryForm textarea{
+      width:100%;padding:10px;margin:8px 0;
+      border:1px solid #ddd;border-radius:8px;font-size:.9rem;
+    }
+    #inquiryForm button{
+      background:var(--primary);color:white;border:none;
+      padding:10px 20px;border-radius:50px;font-size:1rem;
+      cursor:pointer;margin-top:10px;
+    }
+
+    .end-chat button{
+      background:var(--danger);color:#fff;border:none;
+      border-radius:8px;padding:0.55rem 1rem;font-size:0.9rem;
+      cursor:pointer;transition:all .2s;
+    }
+    .end-chat button:hover{background:#a00000;}
+  </style>
+</head>
+<body>
+
+  <!-- GREETING -->
+  <div id="greetingScreen">
+    <h2>NEF Support</h2>
+    <p>We're here to help! Start the chat when you're ready.<br><span style="font-weight: 200; font-size: 18px; padding-top: 10px;"><strong>Note:</strong>This is a live chart program support,no need of grretings just go straight to the point and if you're not ok with the response reach out to us via email or phone number </span></p>
+    <button id="startChatBtn" onclick="startChat()">Start Chat</button>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-wrapper" id="chatWidget">
+    <header>NEF Support <span id="unreadBadge">0</span></header>
+    <div id="messages"></div>
+
+    <!-- Typing -->
+    <div id="typingIndicator">
+      <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- Suggestion Box -->
+    <div class="suggest-box" id="suggestBox"></div>
+
+    <!-- Inquiry Form -->
+    <div id="inquiryForm">
+      <h3>Let Us Help You</h3>
+      <p>We couldn't answer your question. Please fill this form:</p>
+      <input type="text" id="inqName" placeholder="Full Name" required />
+      <input type="text" id="inqContact" placeholder="Email or Phone" required />
+      <textarea id="inqMessage" rows="3" placeholder="Your question..." required></textarea>
+      <button onclick="submitInquiry()">Submit</button>
+    </div>
+  </div>
+
+  <!-- FIXED INPUT BAR -->
+  <div class="input-bar" id="inputBar" style="display:none;">
+    <div class="end-chat"><button onclick="endChat()">End</button></div>
+    <input id="msgInput" placeholder="Type a message..." autocomplete="off" />
+    <button onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+  </div>
+
+<script>
+  // ────── DOM & STATE ──────
+  const greetingScreen = document.getElementById("greetingScreen");
+  const chatWidget     = document.getElementById("chatWidget");
+  const messagesBox    = document.getElementById("messages");
+  const input          = document.getElementById("msgInput");
+  const inputBar       = document.getElementById("inputBar");
+  const typingIndicator= document.getElementById("typingIndicator");
+  const suggestBox     = document.getElementById("suggestBox");
+  const inquiryForm    = document.getElementById("inquiryForm");
+  let chatUserId = null;
+
+  // ────── TOAST ──────
+  function showToast(msg, type = 'info') {
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  const toastCSS = `
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 12px 20px;
+      background: #333; color: white; border-radius: 8px; font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 10000;
+      animation: fade 0.3s ease-out;
+      pointer-events: none;
+    }
+    .toast-success { background: #28a745; }
+    .toast-warning { background: #ffc107; color: #212529; }
+    .toast-error { background: #dc3545; }
+    @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  `;
+  const style = document.createElement('style');
+  style.textContent = toastCSS;
+  document.head.appendChild(style);
+
+  // ────── LOCAL ID ──────
+  function getLocalUserId() {
+    let id = localStorage.getItem('nef_local_user_id');
+    if (!id) {
+      id = 'local_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      localStorage.setItem('nef_local_user_id', id);
+    }
+    return id;
+  }
+
+  // ────── SUPABASE: ANON KEY ONLY ──────
+  let supabaseClient = null;
+
+  function initSupabase() {
+    if (typeof supabase === 'undefined') {
+      console.warn('Supabase CDN not loaded – retrying...');
+      setTimeout(initSupabase, 500);
+      return;
+    }
+
+    const SUPABASE_URL = 'https://zccetwodydozjujbskwk.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjY2V0d29keWRvemp1amJza3drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIzNzAyMTUsImV4cCI6MjA3Nzk0NjIxNX0.AaPLKevLPsMXi2JkfQ8mvN2Q9Q6--zIImCGJO3huef0';
+
+    try {
+      supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      console.log('Supabase initialized');
+    } catch (e) {
+      console.error('Supabase init failed:', e);
+      showToast('Offline mode', 'warning');
+    }
+  }
+
+  initSupabase();
+
+  // ────── AI ──────
+  const quickReplies = ["How much will I get?", "How do I order my card?", "Can I withdraw cash?", "Who is eligible?"];
+  const aiAnswers = {
+    "how much will i get?": "You’ve been **approved for $80,000** — it’s already funded in your NEF Wallet!",
+    "is the $80,000 real?": "Yes! The **$80,000** is **real and fully funded** into your secure NEF Wallet upon approval.",
+    "when will the money be in my account?": "The **$80,000 is already in your NEF Wallet** — order your card to start using it!",
+    "do i need to pay anything?": "Yes you need to pay any verified NEF agent for your token number to access your card — the **$80,000 fund is 100% free** if you have the token already.",
+    "who is eligible?": "Citizens of **USA, UK, Jamaica, Canada, Australia** are eligible. Must be 18+ and pass verification.",
+    "how do i order my card?": "Go to your dashboard → click **“Order My Card”** → fill shipping → done! Ships in 3–5 days.",
+    "is the card free?": "Yes! Your **NEF Debit Card** is **completely free**",
+    "can i use the card anywhere?": "Yes — **worldwide** at ATMs, stores, online (Visa/Mastercard network).",
+    "how long until i get the card?": "Your card ships in **3–5 business days**. You’ll get a tracking number via email.",
+    "what if i lose my card?": "Contact support immediately. We’ll **freeze it and send a replacement free of charge**.",
+    "why was my verification rejected?": "Common reasons: blurry ID, wrong address, or missing proof. Re‑upload clear docs — we’ll review again in 24h.",
+    "what documents do i need?": "1. **Government ID** (front & back)\n2. **Proof of residence** (utility bill, bank statement)\n3. **Signed business form** (if applicable)",
+    "how long does verification take?": "Usually **within 24 hours**. You’ll get an email when approved.",
+    "can i update my documents?": "Yes! Go to **Verification → Upload New Docs** — we’ll re‑review instantly.",
+    "do i need a business to apply?": "No — individuals qualify. Business docs only needed if applying as a company.",
+    "how do i check my balance?": "Log in → **Dashboard → Wallet Balance** → shows **$80,000** (or current amount).",
+    "can i withdraw cash?": "Yes — use your **NEF Card at any ATM worldwide** (no fees from us).",
+    "is my money safe?": "Yes — your wallet is **encrypted & FDIC‑insured** up to $250,000.",
+    "can i transfer to my bank?": "Yes — go to **Wallet → Transfer** → enter bank details → instant transfer (free).",
+    "how do i contact support?": "Use this **live chat** (24/7) or email **support@nef.org** — we reply in <1 hour.",
+    "i didn’t get the approval email": "Check spam/junk. Or go to **Dashboard → Status** — it shows **Approved** if funded.",
+    "can someone else use my fund?": "No — the fund is **tied to your verified identity only**.",
+    "what if i move to another country?": "Update your address in **Profile → Address** — we’ll ship your card to the new location.",
+    "is this a scam?": "No! NEF is a **government‑backed empowerment program**. Your $80,000 is real and protected.",
+    "can i apply again if rejected?": "Yes — fix the issue and **re‑submit**. Most users get approved on retry.",
+    "do i need to repay the $80,000?": "No repayment, no interest — it’s a **grant**, not a loan.",
+    "can i get more than $80,000?": "Currently **$80,000 max per person**. Businesses may qualify for higher tiers later.",
+    "why do you need my id?": "To **prevent fraud** and ensure funds go to real citizens — required by law.",
+    "when does the program end?": "No end date — **ongoing for all eligible citizens**.",
+    "can i give the fund to family?": "No — the fund is **non‑transferable** and linked to your verified ID only.",
+    "default": null
+  };
+
+  function getAIResponse(q) {
+    q = q.toLowerCase().trim();
+    for (const key in aiAnswers) {
+      if (q.includes(key)) return aiAnswers[key];
+    }
+    return null;
+  }
+
+  function sanitize(t) { 
+    return t.replace(/</g, "&lt;").replace(/>/g, "&gt;"); 
+  }
+
+  function scrollBottom() { 
+    messagesBox.scrollTop = messagesBox.scrollHeight; 
+  }
+
+  function append(type, html) {
+    const wrap = document.createElement("div");
+    wrap.className = `msg-wrapper ${type}`;
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = type === "user" ? "U" : "A";
+    const bubble = document.createElement("div");
+    bubble.className = `msg ${type}`;
+    bubble.innerHTML = sanitize(html).replace(/\n/g, "<br>");
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+    messagesBox.appendChild(wrap);
+    scrollBottom();
+  }
+
+  function showTyping() { 
+    typingIndicator.style.display = "flex"; 
+    scrollBottom(); 
+  }
+  function hideTyping() { 
+    typingIndicator.style.display = "none"; 
+  }
+
+  // ────── INIT USER ──────
+  async function initUser() {
+    let tries = 0;
+    while (!supabaseClient && tries < 100) {
+      await new Promise(r => setTimeout(r, 200));
+      tries++;
+    }
+
+    const localId = getLocalUserId();
+
+    if (!supabaseClient) {
+      chatUserId = localId;
+      showToast('Offline: Chat saved locally', 'warning');
+      return;
+    }
+
+    try {
+      // Check for existing user
+      const { data: existing, error: fetchErr } = await supabaseClient
+        .from('chat_users')
+        .select('id, user_name, user_email, user_phone')
+        .eq('local_id', localId)
+        .maybeSingle();
+
+      if (fetchErr) throw fetchErr;
+      if (existing) {
+        chatUserId = existing.id;
+        return;
+      }
+
+      // Prompt new user
+      const name = prompt("Please enter your name:");
+      const contact = prompt("Email or Phone (for contact):");
+      if (!name || !contact) {
+        showToast('Name & contact required', 'error');
+        chatUserId = localId;
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from('chat_users')
+        .insert({
+          local_id: localId,
+          user_name: name,
+          user_email: contact.includes('@') ? contact : null,
+          user_phone: contact.includes('@') ? null : contact
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      chatUserId = data.id;
+
+    } catch (e) {
+      console.warn('User init failed:', e.message);
+      chatUserId = localId;
+      showToast('Saving locally', 'warning');
+    }
+  }
+
+  // ────── LOAD HISTORY ──────
+  async function loadHistory() {
+    if (!supabaseClient || !chatUserId || chatUserId.startsWith('local_')) return;
+    try {
+      const { data, error } = await supabaseClient
+        .from('chat_messages')
+        .select('sender, message')
+        .eq('chat_user_id', chatUserId)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      data?.forEach(m => append(m.sender, m.message));
+    } catch (e) {
+      console.warn('Load history failed:', e);
+    }
+  }
+
+  // ────── SEND MESSAGE ──────
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = "";
+    suggestBox.style.display = "none";
+    append("user", text);
+
+    // Save user message
+    if (supabaseClient && !chatUserId.startsWith('local_')) {
+      try {
+        await supabaseClient
+          .from('chat_messages')
+          .insert([{ 
+            chat_user_id: chatUserId, 
+            sender: "user", 
+            message: text 
+          }]);
+      } catch (e) {
+        showToast('Failed to send', 'error');
+      }
+    }
+
+    showTyping();
+
+    setTimeout(async () => {
+      hideTyping();
+      const reply = getAIResponse(text);
+
+      if (reply) {
+        append("agent", reply);
+        if (supabaseClient && !chatUserId.startsWith('local_')) {
+          try {
+            await supabaseClient
+              .from('chat_messages')
+              .insert([{ 
+                chat_user_id: chatUserId, 
+                sender: "agent", 
+                message: reply 
+              }]);
+          } catch (e) {
+            console.warn('Failed to save AI reply', e);
+          }
+        }
+      } else {
+        inquiryForm.style.display = "block";
+        append("agent", "I couldn't find an answer. Please fill out the form below and we'll get back to you.");
+      }
+    }, 1000 + Math.random() * 2000); // Human-like delay
+  }
+
+  // ────── SUGGESTIONS ──────
+  input.addEventListener("input", () => {
+    const v = input.value.toLowerCase().trim();
+    if (!v) {
+      suggestBox.style.display = "none";
+      return;
+    }
+    const matches = quickReplies
+      .filter(q => q.toLowerCase().includes(v))
+      .slice(0, 3);
+
+    if (!matches.length) {
+      suggestBox.style.display = "none";
+      return;
+    }
+
+    suggestBox.innerHTML = matches
+      .map(t => `<div class="suggest-item">${t}</div>`)
+      .join("");
+
+    suggestBox.style.display = "block";
+
+    suggestBox.querySelectorAll(".suggest-item").forEach(item => {
+      item.onclick = () => {
+        input.value = item.textContent;
+        suggestBox.style.display = "none";
+        sendMessage();
+      };
+    });
+  });
+
+  input.addEventListener("keypress", e => {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  // ────── INQUIRY FORM ──────
+  window.submitInquiry = async () => {
+    const name = document.getElementById("inqName").value.trim();
+    const contact = document.getElementById("inqContact").value.trim();
+    const message = document.getElementById("inqMessage").value.trim();
+
+    if (!name || !contact || !message) {
+      alert("Please fill all fields.");
+      return;
+    }
+
+    const payload = { name, contact, message, status: "pending" };
+    if (supabaseClient && chatUserId && !chatUserId.startsWith('local_')) {
+      payload.chat_user_id = chatUserId;
+    } else {
+      payload.local_user_id = chatUserId || getLocalUserId();
+    }
+
+    try {
+      if (supabaseClient) {
+        await supabaseClient.from('inquiries').insert([payload]);
+      }
+      showToast('Thank you! We’ll reply soon.', 'success');
+      append("system", "Inquiry submitted. We’ll contact you soon.");
+    } catch (e) {
+      showToast('Failed to submit', 'error');
+      console.error(e);
+    }
+
+    inquiryForm.style.display = "none";
+    document.getElementById("inqName").value = "";
+    document.getElementById("inqContact").value = "";
+    document.getElementById("inqMessage").value = "";
+  };
+
+  // ────── START CHAT ──────
+  window.startChat = async () => {
+    greetingScreen.style.display = "none";
+    chatWidget.style.display = "flex";
+    inputBar.style.display = "flex";
+    input.focus();
+
+    await initUser();
+    await loadHistory();
+
+    const welcome = "Hi! You’ve been **approved for $80,000** — how can I help?";
+    append("agent", welcome);
+
+    // Save welcome message
+    if (supabaseClient && chatUserId && !chatUserId.startsWith('local_')) {
+      try {
+        await supabaseClient.from('chat_messages').insert([{
+          chat_user_id: chatUserId,
+          sender: "agent",
+          message: welcome
+        }]);
+      } catch (e) {
+        console.warn('Failed to save welcome', e);
+      }
+    }
+  };
+</script>
+</body>
+</html>
